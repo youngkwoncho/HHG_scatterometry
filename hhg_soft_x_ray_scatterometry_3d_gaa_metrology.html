@@ -1,0 +1,2583 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HHG Soft X-Ray Scatterometry &amp; 3D GAA Metrology</title>
+<style>
+  /* ==========================================================================
+     Design Tokens — Clean Scientific Journal Light Mode (Default) & Dark Mode
+     Zero external dependencies, crisp system typography, responsive layout.
+     ========================================================================== */
+  :root {
+    --bg-page: #f1f5f9;
+    --bg-panel: #ffffff;
+    --bg-panel-header: #f8fafc;
+    --bg-control: #f8fafc;
+    --border-subtle: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --accent: #0284c7;
+    --accent-soft: rgba(2, 132, 199, 0.11);
+    --accent-border: rgba(2, 132, 199, 0.45);
+    --btn-primary-bg: #0284c7;
+    --btn-primary-fg: #ffffff;
+    --btn-primary-hover: #0369a1;
+    --shadow-panel: 0 6px 20px rgba(15, 23, 42, 0.07);
+    --tooltip-bg: rgba(15, 23, 42, 0.96);
+    --tooltip-border: #334155;
+    --tooltip-fg: #f8fafc;
+  }
+
+  [data-theme="dark"] {
+    --bg-page: #060b16;
+    --bg-panel: #0c1324;
+    --bg-panel-header: #10192e;
+    --bg-control: #131e36;
+    --border-subtle: #1e2d4a;
+    --border-strong: #2d4066;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.16);
+    --accent-border: rgba(56, 189, 248, 0.5);
+    --btn-primary-bg: #38bdf8;
+    --btn-primary-fg: #04101f;
+    --btn-primary-hover: #7dd3fc;
+    --shadow-panel: 0 12px 30px rgba(0, 0, 0, 0.42);
+    --tooltip-bg: rgba(7, 12, 24, 0.96);
+    --tooltip-border: #334155;
+    --tooltip-fg: #f8fafc;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .app-shell {
+    max-width: 1540px;
+    margin: 0 auto;
+    padding: 10px 14px 12px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ==========================================================================
+     Compact Header Bar & Single-Row Parameter Strip
+     ========================================================================== */
+  .top-chrome {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    box-shadow: var(--shadow-panel);
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .title-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .title-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 9px var(--accent);
+    flex-shrink: 0;
+  }
+
+  .app-title {
+    font-size: clamp(0.95rem, 1.35vw, 1.15rem);
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    background: var(--bg-control);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 3px;
+  }
+
+  .stage-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .stage-btn:hover {
+    color: var(--text-primary);
+    background: var(--accent-soft);
+  }
+
+  .stage-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent-border);
+    font-weight: 700;
+  }
+
+  .action-btn {
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-control);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .action-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .action-btn.primary {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+    border-color: transparent;
+  }
+
+  .action-btn.primary:hover {
+    background: var(--btn-primary-hover);
+    color: var(--btn-primary-fg);
+  }
+
+  .control-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    align-items: center;
+  }
+
+  .ctrl-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--bg-control);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 6px 10px;
+    min-width: 0;
+  }
+
+  .ctrl-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .ctrl-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ctrl-value {
+    font-size: 0.76rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .ctrl-select {
+    width: 100%;
+    font-family: inherit;
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 4px 8px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .ctrl-select:focus {
+    border-color: var(--accent);
+  }
+
+  .ctrl-range {
+    width: 100%;
+    height: 22px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* ==========================================================================
+     Main Stacked Panels: Top (~55%) Schematic + Bottom (~45%) Spectrum
+     ========================================================================== */
+  .panels-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  .panel-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    box-shadow: var(--shadow-panel);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .panel-schematic {
+    flex: 55 1 0;
+    min-height: 340px;
+  }
+
+  .panel-spectrum {
+    flex: 45 1 0;
+    min-height: 285px;
+  }
+
+  .panel-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 14px;
+    background: var(--bg-panel-header);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .panel-bar-title {
+    font-size: 0.77rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.01em;
+  }
+
+  .panel-bar-meta {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .meta-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.7rem;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  #spectrumCanvas {
+    cursor: crosshair;
+  }
+
+  /* Interactive Spectrum Tooltip */
+  .spec-tooltip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 30;
+    opacity: 0;
+    transition: opacity 0.1s ease;
+    background: var(--tooltip-bg);
+    color: var(--tooltip-fg);
+    border: 1px solid var(--tooltip-border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    min-width: 224px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(6px);
+    transform: translate(-50%, -108%);
+  }
+
+  .tt-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 5px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    font-weight: 800;
+    color: #38bdf8;
+  }
+
+  .tt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .tt-k {
+    color: #94a3b8;
+  }
+
+  .tt-v {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Responsive Breakpoints */
+  @media (max-width: 1040px) {
+    .control-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .panel-schematic {
+      min-height: 310px;
+    }
+    .panel-spectrum {
+      min-height: 270px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .app-shell {
+      padding: 8px;
+      gap: 8px;
+    }
+    .control-strip {
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+    .stage-btn {
+      font-size: 0.7rem;
+      padding: 5px 8px;
+    }
+    .panel-schematic {
+      min-height: 265px;
+    }
+    .panel-spectrum {
+      min-height: 265px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- ========================================================================
+       HEADER BAR & COMPACT CONTROL STRIP (100% ENGLISH)
+       ======================================================================== -->
+  <header class="top-chrome">
+    <div class="header-row">
+      <div class="title-block">
+        <span class="title-dot" aria-hidden="true"></span>
+        <h1 class="app-title">HHG Soft X-Ray Scatterometry — 3D GAA Metrology</h1>
+      </div>
+
+      <div class="header-actions">
+        <div class="stage-group" id="stageGroup" role="group" aria-label="Stage Focus Filter">
+          <button type="button" class="stage-btn active" data-stage="0">All Stages</button>
+          <button type="button" class="stage-btn" data-stage="1">1. HHG &amp; IR Filtering</button>
+          <button type="button" class="stage-btn" data-stage="2">2. Broadband Focusing</button>
+          <button type="button" class="stage-btn" data-stage="3">3. 3D GAA Scattering</button>
+        </div>
+
+        <button type="button" id="playBtn" class="action-btn primary">Pause</button>
+        <button type="button" id="themeBtn" class="action-btn">Dark Mode</button>
+      </div>
+    </div>
+
+    <div class="control-strip">
+      <div class="ctrl-item">
+        <div class="ctrl-label-row">
+          <label class="ctrl-label" for="laserSelect">Driving Laser</label>
+          <span class="ctrl-value" id="laserReadout">1030 nm</span>
+        </div>
+        <select id="laserSelect" class="ctrl-select">
+          <option value="800">800 nm (Ti:Sapphire, 1.55 eV)</option>
+          <option value="1030" selected>1030 nm (Yb:YAG, 1.20 eV)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-item">
+        <div class="ctrl-label-row">
+          <label class="ctrl-label" for="gasSelect">Noble Gas</label>
+          <span class="ctrl-value" id="gasReadout">Ne</span>
+        </div>
+        <select id="gasSelect" class="ctrl-select">
+          <option value="Ne" selected>Neon (Ne, Ip=21.6 eV)</option>
+          <option value="Ar">Argon (Ar, Ip=15.8 eV)</option>
+          <option value="He">Helium (He, Ip=24.6 eV)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-item">
+        <div class="ctrl-label-row">
+          <label class="ctrl-label" for="filterSelect">Metallic IR Filter</label>
+          <span class="ctrl-value" id="filterReadout">Zr Foil</span>
+        </div>
+        <select id="filterSelect" class="ctrl-select">
+          <option value="Zr" selected>Zr Foil (200 nm, 60-200 eV)</option>
+          <option value="Al">Al Foil (200 nm, 17-72 eV)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-item">
+        <div class="ctrl-label-row">
+          <label class="ctrl-label" for="disSlider">GAA Inner Spacer Depth (d_IS)</label>
+          <span class="ctrl-value" id="disReadout">4.2 nm</span>
+        </div>
+        <input id="disSlider" class="ctrl-range" type="range" min="1.0" max="7.0" step="0.1" value="4.2">
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       STACKED PANELS: TOP OPTICAL SCHEMATIC (~55%) + BOTTOM SPECTRUM (~45%)
+       ======================================================================== -->
+  <main class="panels-stack">
+    <!-- TOP PANEL: FULL-WIDTH HORIZONTAL TEXTBOOK OPTICAL SCHEMATIC -->
+    <section class="panel-card panel-schematic" aria-label="Optical Schematic">
+      <div class="panel-bar">
+        <div class="panel-bar-title">Coherent HHG Soft X-Ray Scatterometry Optical Architecture</div>
+        <div class="panel-bar-meta">
+          <span class="meta-pill" id="stageStatusPill">All Stages Active</span>
+          <span id="formFactorIndicator">Diffraction Ratio I(&plusmn;2)/I(&plusmn;1): 0.44</span>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="schematicWrap">
+        <canvas id="schematicCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- BOTTOM PANEL: SYNCHRONIZED LOG-SCALE HHG SPECTRUM -->
+    <section class="panel-card panel-spectrum" aria-label="Logarithmic HHG Spectrum">
+      <div class="panel-bar">
+        <div class="panel-bar-title">Synchronized HHG Emission &amp; Transmitted SXR Spectrum (Log Scale)</div>
+        <div class="panel-bar-meta">
+          <span class="meta-pill" id="specSummaryPill">Ne &middot; 1030 nm &middot; Zr Foil (60–200 eV)</span>
+          <span>Hover or touch harmonic peaks for exact values</span>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="spectrumWrap">
+        <canvas id="spectrumCanvas"></canvas>
+        <div id="specTooltip" class="spec-tooltip" role="tooltip"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ===========================================================================
+  // 1. PHYSICAL CONSTANTS & REALISTIC HHG / METALLIC FILTER PARAMETERS
+  // ===========================================================================
+  const HC_EV_NM = 1239.84193;
+  const SI_L_EDGE_EV = 99.8; // 12.42 nm
+
+  const GAS_DATA = {
+    Ne: {
+      symbol: 'Ne',
+      name: 'Neon',
+      ipEv: 21.6,
+      cutoffEv: { 800: 134, 1030: 186 },
+      plotMaxEv: { 800: 170, 1030: 220 },
+      plateauLog800: -5.3,
+      cooperMinEv: null,
+      jetLight: [2, 132, 199],
+      jetDark: [56, 189, 248]
+    },
+    Ar: {
+      symbol: 'Ar',
+      name: 'Argon',
+      ipEv: 15.8,
+      cutoffEv: { 800: 56, 1030: 74 },
+      plotMaxEv: { 800: 118, 1030: 122 },
+      plateauLog800: -4.5,
+      cooperMinEv: 50.0, // Argon 3p Cooper minimum around ~50 eV
+      jetLight: [37, 99, 235],
+      jetDark: [96, 165, 250]
+    },
+    He: {
+      symbol: 'He',
+      name: 'Helium',
+      ipEv: 24.6,
+      cutoffEv: { 800: 226, 1030: 294 },
+      plotMaxEv: { 800: 265, 1030: 335 },
+      plateauLog800: -6.1,
+      cooperMinEv: null,
+      jetLight: [13, 148, 136],
+      jetDark: [45, 212, 191]
+    }
+  };
+
+  const FILTER_DATA = {
+    Zr: {
+      shortLabel: 'Zr Foil',
+      foilLabel: 'Zr Foil Filter (Blocks IR)',
+      bandLabel: 'Zr Foil (60–200 eV)',
+      // 200 nm Zirconium foil passband (~60-200 eV / 6.2-20.7 nm), blocks IR (>10^7x)
+      transmission(ev) {
+        if (ev < 5) return 1e-7;
+        if (ev < 44) return 1e-6 * Math.exp((ev - 44) / 7.5);
+        const rise = 1 / (1 + Math.exp(-(ev - 60) / 3.5));
+        const fall = 1 / (1 + Math.exp((ev - 202) / 6.5));
+        const profile = 0.52 * Math.exp(-Math.pow((ev - 125) / 96, 2) * 0.28);
+        return Math.max(1e-6, profile * rise * fall);
+      }
+    },
+    Al: {
+      shortLabel: 'Al Foil',
+      foilLabel: 'Al Foil Filter (Blocks IR)',
+      bandLabel: 'Al Foil (17–72 eV)',
+      // 200 nm Aluminum foil passband (~17-72.7 eV / 17-72.9 nm), sharp Al L-edge at 72.7 eV
+      transmission(ev) {
+        if (ev < 5) return 1e-7;
+        if (ev < 13) return 1e-6;
+        const rise = 1 / (1 + Math.exp(-(ev - 17.0) / 1.5));
+        const lEdge = 1 / (1 + Math.exp((ev - 72.5) / 0.85));
+        const profile = 0.58 * Math.exp(-Math.pow((ev - 46) / 35, 2) * 0.32);
+        return Math.max(2e-6, profile * rise * lEdge);
+      }
+    }
+  };
+
+  // ===========================================================================
+  // 2. THEME PALETTES (Publication White Light Mode Default & Crisp Dark Mode)
+  // ===========================================================================
+  const PALETTES = {
+    light: {
+      bg: '#ffffff',
+      grid: 'rgba(148, 163, 184, 0.24)',
+      gridMajor: 'rgba(100, 116, 139, 0.42)',
+      text: '#0f172a',
+      textSub: '#475569',
+      headerLine: '#0284c7',
+      laserRed: '#dc2626',
+      laserGlow: 'rgba(220, 38, 38, 0.24)',
+      irCone: 'rgba(220, 38, 38, 0.11)',
+      sxrViolet: '#7c3aed',
+      sxrBlue: '#2563eb',
+      sxrCyan: '#0284c7',
+      foilZr: '#059669',
+      foilAl: '#64748b',
+      foilStroke: '#1e293b',
+      dumpFill: '#334155',
+      dumpStroke: '#0f172a',
+      mirrorBody: '#cbd5e1',
+      mirrorEdge: '#475569',
+      mirrorCoat: '#d97706',
+      waferTop: '#cbd5e1',
+      waferLeft: '#94a3b8',
+      waferRight: '#64748b',
+      siTop: '#60a5fa',
+      siLeft: '#2563eb',
+      siRight: '#1e40af',
+      spTop: '#2dd4bf',
+      spLeft: '#0d9488',
+      spRight: '#115e59',
+      hkTop: '#fbbf24',
+      hkLeft: '#d97706',
+      hkRight: '#92400e',
+      rawCurve: '#64748b',
+      filterFill: 'rgba(16, 185, 129, 0.13)',
+      filterStroke: 'rgba(5, 150, 105, 0.72)',
+      blockedBar: 'rgba(148, 163, 184, 0.36)',
+      siEdgeFill: 'rgba(2, 132, 199, 0.10)',
+      siEdgeLine: '#0284c7',
+      cutoffLine: '#be123c',
+      cooperLine: '#7e22ce',
+      dimMask: 'rgba(255, 255, 255, 0.68)',
+      focusStroke: 'rgba(2, 132, 199, 0.85)',
+      legendBg: 'rgba(255, 255, 255, 0.94)',
+      legendBorder: '#cbd5e1'
+    },
+    dark: {
+      bg: '#080e1c',
+      grid: 'rgba(71, 85, 105, 0.24)',
+      gridMajor: 'rgba(100, 116, 139, 0.42)',
+      text: '#f1f5f9',
+      textSub: '#94a3b8',
+      headerLine: '#38bdf8',
+      laserRed: '#f43f5e',
+      laserGlow: 'rgba(244, 63, 94, 0.42)',
+      irCone: 'rgba(244, 63, 94, 0.16)',
+      sxrViolet: '#a78bfa',
+      sxrBlue: '#60a5fa',
+      sxrCyan: '#38bdf8',
+      foilZr: '#34d399',
+      foilAl: '#cbd5e1',
+      foilStroke: '#e2e8f0',
+      dumpFill: '#1e293b',
+      dumpStroke: '#64748b',
+      mirrorBody: '#334155',
+      mirrorEdge: '#94a3b8',
+      mirrorCoat: '#fbbf24',
+      waferTop: '#334155',
+      waferLeft: '#1e293b',
+      waferRight: '#0f172a',
+      siTop: '#60a5fa',
+      siLeft: '#3b82f6',
+      siRight: '#1d4ed8',
+      spTop: '#2dd4bf',
+      spLeft: '#14b8a6',
+      spRight: '#0f766e',
+      hkTop: '#fbbf24',
+      hkLeft: '#f59e0b',
+      hkRight: '#b45309',
+      rawCurve: '#94a3b8',
+      filterFill: 'rgba(52, 211, 153, 0.14)',
+      filterStroke: 'rgba(52, 211, 153, 0.68)',
+      blockedBar: 'rgba(148, 163, 184, 0.30)',
+      siEdgeFill: 'rgba(56, 189, 248, 0.12)',
+      siEdgeLine: '#38bdf8',
+      cutoffLine: '#fb7185',
+      cooperLine: '#c084fc',
+      dimMask: 'rgba(6, 11, 22, 0.70)',
+      focusStroke: 'rgba(56, 189, 248, 0.85)',
+      legendBg: 'rgba(11, 18, 34, 0.88)',
+      legendBorder: '#263755'
+    }
+  };
+
+  // ===========================================================================
+  // 3. APPLICATION STATE
+  // ===========================================================================
+  const state = {
+    theme: 'light',
+    playing: true,
+    stage: 0,           // 0 = All Stages, 1 = HHG & IR Filtering, 2 = Broadband Focusing, 3 = 3D GAA Scattering
+    laserWl: 1030,      // 800 or 1030 nm
+    gas: 'Ne',          // 'Ne', 'Ar', 'He'
+    filter: 'Zr',       // 'Zr', 'Al'
+    dIS: 4.2,           // GAA Inner Spacer Depth (1.0 .. 7.0 nm)
+    simTime: 0,
+    pulseTimer: 0,
+    pulses: [],
+    gasAtoms: [],
+    electrons: [],
+    flashes: { gas: 0, foil: 0, mirror: 0, gaa: 0, det: 0 },
+    specSweep: -1,
+    harmonics: [],
+    hoveredIdx: -1
+  };
+
+  // ===========================================================================
+  // 4. PHYSICS CALCULATIONS (HHG Spectrum & 3-Stack GAA Form Factor)
+  // ===========================================================================
+  function energyToSxrColor(ev, alpha = 1.0) {
+    // Low EUV (~20 eV) violet -> Mid SXR (~100 eV) electric blue -> High SXR (>180 eV) cyan
+    const t = Math.max(0, Math.min(1, (ev - 20) / 170));
+    let r, g, b;
+    if (t < 0.45) {
+      const u = t / 0.45;
+      r = Math.round(168 - u * 88);
+      g = Math.round(85 + u * 75);
+      b = 247;
+    } else {
+      const u = (t - 0.45) / 0.55;
+      r = Math.round(80 - u * 60);
+      g = Math.round(160 + u * 62);
+      b = Math.round(247 - u * 12);
+    }
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  function computeHarmonics() {
+    const gas = GAS_DATA[state.gas];
+    const flt = FILTER_DATA[state.filter];
+    const e0 = HC_EV_NM / state.laserWl;
+    const cutoff = gas.cutoffEv[state.laserWl];
+    const maxEv = gas.plotMaxEv[state.laserWl];
+
+    // Quantum diffusion scaling: Yield ~ lambda_0^(-5.5)
+    const qDiffShift = -5.5 * Math.log10(state.laserWl / 800.0);
+    const plateauStartLog = gas.plateauLog800 + qDiffShift;
+
+    const list = [];
+    for (let n = 0; ; n++) {
+      const q = 2 * n + 1;
+      const ev = q * e0;
+      if (ev > maxEv) break;
+
+      const wlNm = state.laserWl / q;
+      let rawLog10;
+
+      if (q === 1) {
+        // Fundamental drive laser reference at 10^0
+        rawLog10 = 0.0;
+      } else if (q <= 7 || ev < gas.ipEv * 0.85) {
+        // Steep perturbative drop across 3w0, 5w0, 7w0
+        const frac = Math.min((q - 1) / 8.0, 1.0);
+        rawLog10 = -0.8 - frac * (Math.abs(plateauStartLog) - 0.8);
+      } else if (ev <= cutoff) {
+        // Gentle sloping SXR plateau
+        const pFrac = (ev - gas.ipEv) / Math.max(1, cutoff - gas.ipEv);
+        const slope = -0.82 * pFrac;
+        const ripple = 0.05 * Math.sin(q * 0.72) + 0.04 * Math.cos(q * 0.31);
+        rawLog10 = plateauStartLog + slope + ripple;
+
+        // Argon 3p Cooper Minimum dip near ~50 eV (~1.35 decades dip)
+        if (gas.cooperMinEv !== null) {
+          rawLog10 -= 1.35 * Math.exp(-Math.pow((ev - gas.cooperMinEv) / 5.8, 2));
+        }
+      } else {
+        // Sharp exponential decay beyond Cutoff Energy E_max = Ip + 3.17 Up
+        const endPlateau = plateauStartLog - 0.82;
+        const excess = (ev - cutoff) / (maxEv * 0.055);
+        rawLog10 = endPlateau - excess * 1.85;
+      }
+
+      const rawYield = Math.pow(10, rawLog10);
+
+      // Macroscopic gas self-absorption at low photon energies (< 26 eV) for harmonics (q > 1)
+      let gasSelfTrans = 1.0;
+      if (q > 1) {
+        gasSelfTrans = 0.015 + 0.985 / (1 + Math.exp(-(ev - 24.0) / 4.2));
+      }
+
+      // Metallic foil filter transmission
+      const filterTrans = flt.transmission(ev);
+      const transYield = rawYield * gasSelfTrans * filterTrans;
+      const transLog10 = Math.log10(Math.max(transYield, 1e-12));
+
+      const isTransmittedSxr = q > 1 && transLog10 > -8.65 && filterTrans >= 0.015;
+
+      list.push({
+        q,
+        n,
+        ev,
+        wlNm,
+        rawYield,
+        rawLog10,
+        filterTrans,
+        gasSelfTrans,
+        transYield,
+        transLog10,
+        isTransmittedSxr,
+        xPx: 0,
+        yRawPx: 0,
+        yTransPx: 0
+      });
+    }
+    state.harmonics = list;
+  }
+
+  /**
+   * 3-Stack GAA Nanosheet Form Factor |F(mx, my; d_IS, wl)|^2
+   * Spot positions remain fixed by pitch & wavelength; spot intensities encode d_IS.
+   */
+  function computeGaaFormFactor(mx, my, wlNm, dIS) {
+    const px = 48.0; // Fin/sheet pitch [nm]
+    const py = 60.0; // Gate pitch [nm]
+    const cd = 22.0; // Nanosheet CD [nm]
+    const coreW = Math.max(3.5, cd - 2.0 * dIS);
+
+    const siEdge = 1.0 / (1.0 + Math.exp((wlNm - 12.42) / 0.35));
+    const chiSi = 0.55 + 0.85 * siEdge;
+    const chiSp = 0.42;
+    const chiHk = 1.18;
+
+    const sinc = u => (Math.abs(u) < 1e-6 ? 1.0 : Math.sin(Math.PI * u) / (Math.PI * u));
+
+    const fSiX = chiSi * (cd / px) * sinc(mx * cd / px);
+    const fGapX = (chiHk - chiSp) * (coreW / px) * sinc(mx * coreW / px)
+                + chiSp * (cd / px) * sinc(mx * cd / px);
+    const gateDuty = (28.0 - 1.7 * dIS) / py;
+    const fY = my === 0 ? 1.0 : 0.72 * sinc(my * gateDuty);
+
+    const phase = Math.cos(2.0 * Math.PI * (dIS / 5.4) * (Math.abs(mx) * 0.58 + Math.abs(my) * 0.42) + (wlNm - 12.4) * 0.16);
+    const amp = Math.abs(fSiX + fGapX * (0.64 + 0.56 * phase)) * Math.abs(fY);
+    return Math.max(0.15, Math.min(1.85, amp * 2.3));
+  }
+
+  // ===========================================================================
+  // 5. SCHEMATIC GEOMETRY & SIMULATION ENTITIES (Virtual 1360 x 430)
+  // ===========================================================================
+  const SW = 1360;
+  const SH = 430;
+
+  const GEO = {
+    yAxis: 184,
+    laserStartX: 74,
+    gasX: 326,
+    foilX: 500,
+    dumpX: 432,
+    dumpY: 316,
+    mirrorX: 724,
+    mirrorY: 184,
+    gaaX: 985,
+    gaaY: 266,      // ~17.2 deg shallow grazing incidence onto 3D GAA nanosheets
+    detX: 1228,
+    detSpecY: 192   // Matching upward specular reflection angle onto 2D SXR Detector
+  };
+
+  GEO.seg0 = GEO.gasX - GEO.laserStartX;
+  GEO.seg1 = GEO.foilX - GEO.gasX;
+  GEO.seg2 = GEO.mirrorX - GEO.foilX;
+  GEO.seg3 = Math.hypot(GEO.gaaX - GEO.mirrorX, GEO.gaaY - GEO.mirrorY);
+  GEO.seg4 = Math.hypot(GEO.detX - GEO.gaaX, GEO.detSpecY - GEO.gaaY);
+  GEO.totalDist = GEO.seg0 + GEO.seg1 + GEO.seg2 + GEO.seg3 + GEO.seg4;
+  GEO.alphaRad = Math.atan2(GEO.gaaY - GEO.mirrorY, GEO.gaaX - GEO.mirrorX);
+
+  function initGasAtoms() {
+    state.gasAtoms = [];
+    for (let i = 0; i < 62; i++) {
+      const r1 = ((i * 9301 + 49297) % 233280) / 233280;
+      const r2 = ((i * 4211 + 17389) % 233280) / 233280;
+      state.gasAtoms.push({
+        yFrac: i / 62,
+        xSpread: (r1 - 0.5) * 2,
+        r: 2.0 + r2 * 2.2,
+        speed: 0.36 + r1 * 0.16,
+        phase: r2 * Math.PI * 2
+      });
+    }
+  }
+
+  function spawnPulse() {
+    state.pulses.push({
+      d: 0,
+      hitGas: false,
+      hitFoil: false,
+      hitMirror: false,
+      hitGaa: false,
+      hitDet: false
+    });
+  }
+
+  function spawnElectronBurst() {
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      state.electrons.push({
+        x: GEO.gasX + (Math.random() - 0.5) * 16,
+        y: GEO.yAxis + (Math.random() - 0.5) * 18,
+        vx: (Math.random() - 0.5) * 24,
+        vy: (Math.random() > 0.5 ? 1 : -1) * (18 + Math.random() * 24),
+        life: 1.0,
+        decay: 2.4 + Math.random() * 1.0,
+        ang
+      });
+    }
+  }
+
+  // ===========================================================================
+  // 6. CANVAS SETUP & HIDPI RESIZE HANDLING
+  // ===========================================================================
+  const schWrap = document.getElementById('schematicWrap');
+  const schCanvas = document.getElementById('schematicCanvas');
+  const schCtx = schCanvas.getContext('2d');
+
+  const specWrap = document.getElementById('spectrumWrap');
+  const specCanvas = document.getElementById('spectrumCanvas');
+  const specCtx = specCanvas.getContext('2d');
+  const specTooltip = document.getElementById('specTooltip');
+
+  const dims = {
+    sch: { w: 1200, h: 380 },
+    spec: { w: 1200, h: 300 }
+  };
+
+  function resizeCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    [
+      ['sch', schWrap, schCanvas],
+      ['spec', specWrap, specCanvas]
+    ].forEach(([key, wrap, cvs]) => {
+      const rect = wrap.getBoundingClientRect();
+      dims[key] = { w: Math.max(120, rect.width), h: Math.max(120, rect.height) };
+      cvs.width = Math.max(1, Math.round(rect.width * dpr));
+      cvs.height = Math.max(1, Math.round(rect.height * dpr));
+    });
+  }
+
+  window.addEventListener('resize', resizeCanvases);
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(resizeCanvases);
+    ro.observe(schWrap);
+    ro.observe(specWrap);
+  }
+
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawIsoBox(ctx, cx, cy, dxR, dyR, dxL, dyL, h, cTop, cLeft, cRight, strokeCol) {
+    const pF = { x: cx, y: cy };
+    const pR = { x: cx + dxR, y: cy + dyR };
+    const pL = { x: cx + dxL, y: cy + dyL };
+    const pB = { x: cx + dxR + dxL, y: cy + dyR + dyL };
+
+    ctx.beginPath();
+    ctx.moveTo(pF.x, pF.y);
+    ctx.lineTo(pL.x, pL.y);
+    ctx.lineTo(pL.x, pL.y - h);
+    ctx.lineTo(pF.x, pF.y - h);
+    ctx.closePath();
+    ctx.fillStyle = cLeft;
+    ctx.fill();
+    if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.7; ctx.stroke(); }
+
+    ctx.beginPath();
+    ctx.moveTo(pF.x, pF.y);
+    ctx.lineTo(pR.x, pR.y);
+    ctx.lineTo(pR.x, pR.y - h);
+    ctx.lineTo(pF.x, pF.y - h);
+    ctx.closePath();
+    ctx.fillStyle = cRight;
+    ctx.fill();
+    if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.7; ctx.stroke(); }
+
+    ctx.beginPath();
+    ctx.moveTo(pF.x, pF.y - h);
+    ctx.lineTo(pR.x, pR.y - h);
+    ctx.lineTo(pB.x, pB.y - h);
+    ctx.lineTo(pL.x, pL.y - h);
+    ctx.closePath();
+    ctx.fillStyle = cTop;
+    ctx.fill();
+    if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.7; ctx.stroke(); }
+  }
+
+  // ===========================================================================
+  // 7. TOP PANEL RENDERER: FULL-WIDTH TEXTBOOK HORIZONTAL OPTICAL SCHEMATIC
+  // ===========================================================================
+  function renderSchematic() {
+    const P = PALETTES[state.theme];
+    const gas = GAS_DATA[state.gas];
+    const flt = FILTER_DATA[state.filter];
+    const dpr = schCanvas.width / dims.sch.w;
+
+    const scale = Math.min(dims.sch.w / SW, dims.sch.h / SH);
+    const ox = (dims.sch.w - SW * scale) / 2;
+    const oy = (dims.sch.h - SH * scale) / 2;
+
+    const ctx = schCtx;
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = P.bg;
+    ctx.fillRect(0, 0, dims.sch.w, dims.sch.h);
+
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+
+    // Subtle scientific blueprint grid
+    ctx.strokeStyle = P.grid;
+    ctx.lineWidth = 0.55;
+    for (let x = 40; x < SW; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 56); ctx.lineTo(x, SH - 10); ctx.stroke();
+    }
+    for (let y = 56; y < SH; y += 40) {
+      ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(SW - 20, y); ctx.stroke();
+    }
+
+    // -------------------------------------------------------------------------
+    // A. Three Subtle Stage Header Arrows Across the Top
+    // -------------------------------------------------------------------------
+    const stageHeaders = [
+      { id: 1, x1: 24,  x2: 582,  title: '1. HHG & IR Filtering' },
+      { id: 2, x1: 598, x2: 834,  title: '2. Broadband Focusing (1–20 nm)' },
+      { id: 3, x1: 850, x2: 1336, title: '3. 3D GAA Scattering & Detection' }
+    ];
+
+    stageHeaders.forEach(h => {
+      const isAct = state.stage === h.id;
+      const mid = (h.x1 + h.x2) / 2;
+      const yLine = 42;
+
+      if (isAct) {
+        rrect(ctx, h.x1, 10, h.x2 - h.x1, 38, 8);
+        ctx.fillStyle = state.theme === 'dark' ? 'rgba(56, 189, 248, 0.13)' : 'rgba(2, 132, 199, 0.08)';
+        ctx.fill();
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isAct ? P.headerLine : P.text;
+      ctx.font = '700 13px Inter, -apple-system, sans-serif';
+      ctx.fillText(h.title, mid, 29);
+
+      ctx.strokeStyle = isAct ? P.headerLine : P.gridMajor;
+      ctx.fillStyle = isAct ? P.headerLine : P.gridMajor;
+      ctx.lineWidth = isAct ? 1.8 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(h.x1 + 10, yLine);
+      ctx.lineTo(h.x2 - 14, yLine);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(h.x2 - 8, yLine);
+      ctx.lineTo(h.x2 - 17, yLine - 4);
+      ctx.lineTo(h.x2 - 17, yLine + 4);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Optical Axis reference line
+    ctx.save();
+    ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = P.gridMajor;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(GEO.laserStartX, GEO.yAxis);
+    ctx.lineTo(GEO.mirrorX, GEO.yAxis);
+    ctx.stroke();
+    ctx.restore();
+
+    // -------------------------------------------------------------------------
+    // B. STAGE 1: Short-Pulse Femtosecond Laser (Far Left)
+    // -------------------------------------------------------------------------
+    const ly = GEO.yAxis;
+
+    rrect(ctx, 24, ly - 26, 48, 52, 7);
+    ctx.fillStyle = P.mirrorBody;
+    ctx.fill();
+    ctx.strokeStyle = P.mirrorEdge;
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.fillStyle = P.laserRed;
+    ctx.fillRect(68, ly - 10, 6, 20);
+
+    // Focusing IR beam envelope
+    const irGrad = ctx.createLinearGradient(GEO.laserStartX, 0, GEO.gasX, 0);
+    irGrad.addColorStop(0, 'rgba(220, 38, 38, 0.08)');
+    irGrad.addColorStop(1, 'rgba(220, 38, 38, 0.25)');
+    ctx.beginPath();
+    ctx.moveTo(GEO.laserStartX, ly - 15);
+    ctx.lineTo(GEO.gasX, ly - 3.5);
+    ctx.lineTo(GEO.gasX, ly + 3.5);
+    ctx.lineTo(GEO.laserStartX, ly + 15);
+    ctx.closePath();
+    ctx.fillStyle = irGrad;
+    ctx.fill();
+
+    // Animated intense red femtosecond Gaussian wavepacket
+    state.pulses.forEach(p => {
+      if (p.d > GEO.seg0 + 40) return;
+      const cx = GEO.laserStartX + p.d;
+      const sigma = 22;
+      const amp = 31 * (1 - 0.36 * Math.min(1, p.d / GEO.seg0));
+      ctx.save();
+      ctx.beginPath();
+      let started = false;
+      for (let dx = -62; dx <= 62; dx += 2) {
+        const x = cx + dx;
+        if (x < GEO.laserStartX || x > GEO.gasX + 6) continue;
+        const env = Math.exp(-(dx * dx) / (2 * sigma * sigma));
+        const y = ly + amp * env * Math.cos(0.35 * dx - state.simTime * 13);
+        if (!started) { ctx.moveTo(x, y); started = true; }
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = P.laserGlow;
+      ctx.lineWidth = 6.5;
+      ctx.stroke();
+      ctx.strokeStyle = P.laserRed;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Laser Labels
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.text;
+    ctx.font = '700 13px Inter, sans-serif';
+    ctx.fillText('Short-Pulse Laser (\u03BB\u2080, \u03C9\u2080)', 152, ly + 62);
+    ctx.fillStyle = P.laserRed;
+    ctx.font = '700 11.5px Inter, sans-serif';
+    const e0Str = (HC_EV_NM / state.laserWl).toFixed(2);
+    ctx.fillText(`\u03BB\u2080 = ${state.laserWl} nm (${e0Str} eV)`, 152, ly + 80);
+
+    // -------------------------------------------------------------------------
+    // C. STAGE 1: Vertical Noble Gas Jet Nozzle & Ionization/Recombination
+    // -------------------------------------------------------------------------
+    const gx = GEO.gasX;
+    const gy = GEO.yAxis;
+    const nozzleTipY = 112;
+    const [jr, jg, jb] = state.theme === 'dark' ? gas.jetDark : gas.jetLight;
+
+    // Gas plume expanding downward
+    const plumeG = ctx.createLinearGradient(gx, nozzleTipY, gx, gy + 112);
+    plumeG.addColorStop(0, `rgba(${jr},${jg},${jb},0.34)`);
+    plumeG.addColorStop(0.5, `rgba(${jr},${jg},${jb},0.16)`);
+    plumeG.addColorStop(1, `rgba(${jr},${jg},${jb},0.01)`);
+    ctx.beginPath();
+    ctx.moveTo(gx - 7, nozzleTipY);
+    ctx.lineTo(gx + 7, nozzleTipY);
+    ctx.lineTo(gx + 42, gy + 112);
+    ctx.lineTo(gx - 42, gy + 112);
+    ctx.closePath();
+    ctx.fillStyle = plumeG;
+    ctx.fill();
+
+    // Animated gas atoms
+    state.gasAtoms.forEach(a => {
+      const y = nozzleTipY + 4 + a.yFrac * 184;
+      const hw = 6 + a.yFrac * 34;
+      const x = gx + a.xSpread * hw + Math.sin(state.simTime * 3.4 + a.phase) * 2.2;
+      const alpha = (1 - Math.abs(a.yFrac - 0.45) * 1.25) * 0.88;
+      if (alpha <= 0.04) return;
+
+      const distF = Math.hypot(x - gx, y - gy);
+      const excite = distF < 30 ? state.flashes.gas * (1 - distF / 30) : 0;
+
+      ctx.beginPath();
+      ctx.arc(x, y, a.r + excite * 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = excite > 0.22
+        ? `rgba(124, 58, 237, ${Math.min(1, 0.55 + excite * 0.5)})`
+        : `rgba(${jr},${jg},${jb},${Math.max(0.18, alpha)})`;
+      ctx.fill();
+    });
+
+    // Vertical Micro-Nozzle
+    ctx.beginPath();
+    ctx.moveTo(gx - 16, 62);
+    ctx.lineTo(gx + 16, 62);
+    ctx.lineTo(gx + 13, nozzleTipY - 14);
+    ctx.lineTo(gx + 7, nozzleTipY);
+    ctx.lineTo(gx - 7, nozzleTipY);
+    ctx.lineTo(gx - 13, nozzleTipY - 14);
+    ctx.closePath();
+    ctx.fillStyle = P.mirrorBody;
+    ctx.fill();
+    ctx.strokeStyle = P.mirrorEdge;
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.fillStyle = `rgba(${jr},${jg},${jb},0.65)`;
+    ctx.fillRect(gx - 3, 64, 6, nozzleTipY - 66);
+
+    // Ionization Cloud & Three-Step Electron Recombination Flash
+    if (state.flashes.gas > 0.02) {
+      const fl = state.flashes.gas;
+      const rg = ctx.createRadialGradient(gx, gy, 2, gx, gy, 44 * (0.72 + 0.45 * fl));
+      rg.addColorStop(0, `rgba(255, 255, 255, ${0.96 * fl})`);
+      rg.addColorStop(0.32, `rgba(124, 58, 237, ${0.72 * fl})`);
+      rg.addColorStop(0.68, `rgba(${jr},${jg},${jb},${0.38 * fl})`);
+      rg.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(gx, gy, 46, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    state.electrons.forEach(e => {
+      const quiver = Math.sin(state.simTime * 48 + e.ang) * 4.5;
+      ctx.strokeStyle = state.theme === 'dark'
+        ? `rgba(186, 230, 253, ${e.life})`
+        : `rgba(124, 58, 237, ${e.life})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(e.x, e.y);
+      ctx.lineTo(e.x - e.vx * 0.14, e.y - e.vy * 0.14 + quiver);
+      ctx.stroke();
+    });
+
+    // Noble Gas Labels
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.text;
+    ctx.font = '700 13px Inter, sans-serif';
+    ctx.fillText('Noble Gas Jet (Ar / Ne / He)', gx, gy + 126);
+    ctx.fillStyle = P.textSub;
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.fillText(`Active: ${gas.name} (${gas.symbol}, Ip = ${gas.ipEv} eV)`, gx, gy + 143);
+
+    // -------------------------------------------------------------------------
+    // D. STAGE 1 -> 2: Thin Angled Metallic Foil Filter (Blocks IR Downward)
+    // -------------------------------------------------------------------------
+    const fx = GEO.foilX;
+    const fy = GEO.yAxis;
+    const foilTiltRad = -0.46; // Angled ~26 deg so reflected IR deflects downward into Beam Dump!
+
+    // Co-linear residual red IR cone exiting gas jet -> hitting angled foil -> reflecting downward into Beam Dump
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - 4);
+    ctx.lineTo(fx, fy - 18);
+    ctx.lineTo(fx, fy + 18);
+    ctx.lineTo(gx, gy + 4);
+    ctx.closePath();
+    ctx.fillStyle = P.irCone;
+    ctx.fill();
+
+    // Downward reflected IR cone from foil to Beam Dump
+    ctx.beginPath();
+    ctx.moveTo(fx - 4, fy - 10);
+    ctx.lineTo(fx + 4, fy + 10);
+    ctx.lineTo(GEO.dumpX + 18, GEO.dumpY);
+    ctx.lineTo(GEO.dumpX - 18, GEO.dumpY);
+    ctx.closePath();
+    ctx.fillStyle = P.irCone;
+    ctx.fill();
+
+    // Coherent Broadband SXR Beam transmitting straight through foil to Grazing Mirror
+    const sxrBeamG = ctx.createLinearGradient(gx, 0, GEO.mirrorX, 0);
+    sxrBeamG.addColorStop(0, 'rgba(124, 58, 237, 0.36)');
+    sxrBeamG.addColorStop(0.5, 'rgba(37, 99, 235, 0.32)');
+    sxrBeamG.addColorStop(1, 'rgba(2, 132, 199, 0.28)');
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - 2.8);
+    ctx.lineTo(GEO.mirrorX, GEO.mirrorY - 12);
+    ctx.lineTo(GEO.mirrorX, GEO.mirrorY + 12);
+    ctx.lineTo(gx, gy + 2.8);
+    ctx.closePath();
+    ctx.fillStyle = sxrBeamG;
+    ctx.fill();
+
+    // Animated Co-linear Pulses (IR deflected downward at foil, SXR transmitted forward)
+    state.pulses.forEach(p => {
+      const localD = p.d - GEO.seg0;
+      const maxD = GEO.seg1 + GEO.seg2;
+      if (localD < -20 || localD > maxD + 24) return;
+      const cx = gx + localD;
+
+      // Red IR wavepacket (travels Gas -> Foil, then deflects downward into Beam Dump)
+      if (cx < fx + 16) {
+        ctx.save();
+        ctx.beginPath();
+        let st = false;
+        for (let dx = -36; dx <= 36; dx += 2.5) {
+          const x = cx + dx;
+          if (x < gx + 4 || x > fx) continue;
+          const env = Math.exp(-(dx * dx) / (2 * 15 * 15));
+          const y = gy + 15 * env * Math.cos(0.32 * dx - state.simTime * 13);
+          if (!st) { ctx.moveTo(x, y); st = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = state.theme === 'dark' ? 'rgba(244, 63, 94, 0.78)' : 'rgba(220, 38, 38, 0.72)';
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+        ctx.restore();
+      } else if (cx < fx + 155) {
+        // Reflected IR packet moving downward along angle toward Beam Dump
+        const fracDump = Math.min(1, (cx - fx) / 145);
+        const dxD = GEO.dumpX - fx;
+        const dyD = GEO.dumpY - fy;
+        const lenD = Math.hypot(dxD, dyD);
+        const uxD = dxD / lenD, uyD = dyD / lenD;
+        const nxD = -uyD, nyD = uxD;
+        const sCenter = fracDump * lenD;
+
+        ctx.save();
+        ctx.beginPath();
+        let st = false;
+        for (let ds = -24; ds <= 24; ds += 2) {
+          const s = sCenter + ds;
+          if (s < 0 || s > lenD) continue;
+          const env = Math.exp(-(ds * ds) / (2 * 11 * 11));
+          const osc = 11 * env * Math.cos(0.38 * ds - state.simTime * 13);
+          const pxD = fx + uxD * s + nxD * osc;
+          const pyD = fy + uyD * s + nyD * osc;
+          if (!st) { ctx.moveTo(pxD, pyD); st = true; }
+          else ctx.lineTo(pxD, pyD);
+        }
+        ctx.strokeStyle = state.theme === 'dark'
+          ? `rgba(244, 63, 94, ${0.8 * (1 - fracDump * 0.7)})`
+          : `rgba(220, 38, 38, ${0.75 * (1 - fracDump * 0.7)})`;
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Coherent SXR wavepacket (transmits cleanly through foil toward Focusing Mirror)
+      if (cx > gx + 4 && cx < GEO.mirrorX + 14) {
+        ctx.save();
+        ctx.beginPath();
+        let st = false;
+        for (let dx = -28; dx <= 28; dx += 1.2) {
+          const x = cx + dx;
+          if (x < gx + 4 || x > GEO.mirrorX) continue;
+          const env = Math.exp(-(dx * dx) / (2 * 11 * 11));
+          const y = gy + 7 * env * Math.cos(1.85 * dx - state.simTime * 32);
+          if (!st) { ctx.moveTo(x, y); st = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = P.sxrCyan;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        if (cx <= GEO.mirrorX) {
+          const cg = ctx.createRadialGradient(cx, gy, 1, cx, gy, 12);
+          cg.addColorStop(0, 'rgba(255,255,255,0.92)');
+          cg.addColorStop(0.5, 'rgba(56,189,248,0.45)');
+          cg.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath(); ctx.arc(cx, gy, 12, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    });
+
+    // Angled Thin Metallic Foil Filter
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(foilTiltRad);
+
+    ctx.fillStyle = P.mirrorBody;
+    rrect(ctx, -6, -58, 12, 12, 2);
+    ctx.fill();
+    rrect(ctx, -6, 46, 12, 12, 2);
+    ctx.fill();
+
+    ctx.fillStyle = state.filter === 'Zr' ? P.foilZr : P.foilAl;
+    ctx.fillRect(-2.5, -46, 5, 92);
+    ctx.strokeStyle = P.foilStroke;
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(-2.5, -46, 5, 92);
+
+    if (state.flashes.foil > 0.03) {
+      const ff = state.flashes.foil;
+      const fg = ctx.createRadialGradient(-3, 0, 2, -3, 0, 28);
+      fg.addColorStop(0, `rgba(244, 63, 94, ${0.85 * ff})`);
+      fg.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.arc(-3, 0, 28, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // IR Beam Dump below the foil
+    rrect(ctx, GEO.dumpX - 28, GEO.dumpY, 56, 20, 4);
+    ctx.fillStyle = P.dumpFill;
+    ctx.fill();
+    ctx.strokeStyle = P.dumpStroke;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.textSub;
+    ctx.font = '700 10px Inter, sans-serif';
+    ctx.fillText('IR Beam Dump', GEO.dumpX, GEO.dumpY + 32);
+
+    // Foil Filter Labels (above the angled foil so it never collides with IR beam dump)
+    ctx.fillStyle = P.foilZr;
+    ctx.font = '700 12.5px Inter, sans-serif';
+    ctx.fillText(flt.foilLabel, fx + 12, fy - 76);
+    ctx.fillStyle = P.textSub;
+    ctx.font = '600 10.5px Inter, sans-serif';
+    ctx.fillText(`Passband: ${flt.bandLabel}`, fx + 12, fy - 60);
+
+    // -------------------------------------------------------------------------
+    // E. STAGE 2: Grazing-Incidence Toroidal Mirror & Converging SXR Beam
+    // -------------------------------------------------------------------------
+    const mx = GEO.mirrorX;
+    const my = GEO.mirrorY;
+    const mirTilt = GEO.alphaRad / 2;
+
+    ctx.save();
+    ctx.translate(mx, my - 7);
+    ctx.rotate(mirTilt);
+
+    ctx.beginPath();
+    ctx.moveTo(-60, -16);
+    ctx.lineTo(60, -16);
+    ctx.lineTo(60, 4);
+    ctx.quadraticCurveTo(0, -4, -60, 4);
+    ctx.closePath();
+    ctx.fillStyle = P.mirrorBody;
+    ctx.fill();
+    ctx.strokeStyle = P.mirrorEdge;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-59, 4);
+    ctx.quadraticCurveTo(0, -4, 59, 4);
+    ctx.strokeStyle = P.mirrorCoat;
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+
+    if (state.flashes.mirror > 0.03) {
+      const fm = state.flashes.mirror;
+      const mg = ctx.createRadialGradient(0, 2, 2, 0, 2, 42);
+      mg.addColorStop(0, `rgba(255,255,255,${0.86 * fm})`);
+      mg.addColorStop(0.5, `rgba(2,132,199,${0.44 * fm})`);
+      mg.addColorStop(1, 'rgba(2,132,199,0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.ellipse(0, 2, 46, 14, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Mirror Labels
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.text;
+    ctx.font = '700 13px Inter, sans-serif';
+    ctx.fillText('Grazing-Incidence Toroidal Mirror', mx + 8, my - 56);
+    ctx.fillStyle = P.mirrorCoat;
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.fillText('Broadband Total External Reflection', mx + 8, my - 40);
+
+    // Converging Coherent SXR Beam (Mirror -> 3D GAA Nanosheet Stack)
+    const wx = GEO.gaaX;
+    const wy = GEO.gaaY;
+    const dxMW = wx - mx;
+    const dyMW = wy - my;
+    const uxMW = dxMW / GEO.seg3;
+    const uyMW = dyMW / GEO.seg3;
+    const nxMW = -uyMW;
+    const nyMW = uxMW;
+
+    const focGrad = ctx.createLinearGradient(mx, my, wx, wy);
+    focGrad.addColorStop(0, 'rgba(124, 58, 237, 0.28)');
+    focGrad.addColorStop(0.55, 'rgba(37, 99, 235, 0.36)');
+    focGrad.addColorStop(1, 'rgba(2, 132, 199, 0.62)');
+    ctx.beginPath();
+    ctx.moveTo(mx + nxMW * 12, my + nyMW * 12);
+    ctx.lineTo(wx + nxMW * 3, wy + nyMW * 3);
+    ctx.lineTo(wx - nxMW * 3, wy - nyMW * 3);
+    ctx.lineTo(mx - nxMW * 12, my - nyMW * 12);
+    ctx.closePath();
+    ctx.fillStyle = focGrad;
+    ctx.fill();
+
+    // Coherent SXR Beam label
+    ctx.save();
+    ctx.translate((mx + wx) * 0.47, (my + wy) * 0.50 + 30);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.sxrCyan;
+    ctx.font = '700 11.5px Inter, sans-serif';
+    ctx.fillText('Coherent SXR Beam (1–20 nm)', 0, 0);
+    ctx.restore();
+
+    // Animated SXR pulses traveling Mirror -> GAA
+    state.pulses.forEach(p => {
+      const localD = p.d - (GEO.seg0 + GEO.seg1 + GEO.seg2);
+      if (localD < -18 || localD > GEO.seg3 + 18) return;
+      ctx.save();
+      ctx.beginPath();
+      let st = false;
+      for (let s = localD - 30; s <= localD + 30; s += 1.4) {
+        if (s < 0 || s > GEO.seg3) continue;
+        const frac = s / GEO.seg3;
+        const env = Math.exp(-Math.pow((s - localD) / 11, 2));
+        const amp = 9.5 * (1 - 0.65 * frac);
+        const osc = amp * env * Math.cos(1.9 * (s - localD) - state.simTime * 34);
+        const px2 = mx + uxMW * s + nxMW * osc;
+        const py2 = my + uyMW * s + nyMW * osc;
+        if (!st) { ctx.moveTo(px2, py2); st = true; }
+        else ctx.lineTo(px2, py2);
+      }
+      ctx.strokeStyle = P.sxrCyan;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // -------------------------------------------------------------------------
+    // F. STAGE 3: Isometric 3D GAA Nanosheet Stack on Si Wafer
+    // -------------------------------------------------------------------------
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = P.gridMajor;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(wx - 75, wy + 12);
+    ctx.lineTo(GEO.detX - 8, wy + 12);
+    ctx.stroke();
+    ctx.restore();
+
+    const wBaseX = wx;
+    const wBaseY = wy + 64;
+    drawIsoBox(
+      ctx, wBaseX, wBaseY,
+      74, -22,
+      -74, -22,
+      16,
+      P.waferTop, P.waferLeft, P.waferRight,
+      P.mirrorEdge
+    );
+
+    // Two parallel 3-Stack GAA Nanosheet channels in crisp isometric 3D
+    // Inner Spacer indentation dynamically scales with state.dIS (1.0 .. 7.0 nm)
+    const spacerFrac = (state.dIS - 1.0) / 6.0; // 0..1
+    const indentPx = 3.0 + spacerFrac * 11.5;
+    const finLenR = 46;
+    const finLenL = 16;
+    const finOffsets = [
+      { ox: -16, oy: -25 },
+      { ox: 12,  oy: -15 }
+    ];
+
+    finOffsets.forEach(fo => {
+      const fx0 = wBaseX + fo.ox;
+      const fy0 = wBaseY + fo.oy;
+
+      for (let k = 0; k < 3; k++) {
+        const zSi = k * 14;
+        if (k > 0) {
+          const zGap = zSi - 7;
+          const spRatio = Math.min(0.44, indentPx / finLenR);
+          const hkStart = spRatio;
+          const hkLen = Math.max(0.12, 1 - 2 * spRatio);
+
+          drawIsoBox(
+            ctx,
+            fx0, fy0 - zGap,
+            finLenR * spRatio, -13.5 * spRatio,
+            -finLenL, -4.8,
+            6.6,
+            P.spTop, P.spLeft, P.spRight,
+            null
+          );
+
+          drawIsoBox(
+            ctx,
+            fx0 + finLenR * hkStart, fy0 - 13.5 * hkStart - zGap,
+            finLenR * hkLen, -13.5 * hkLen,
+            -finLenL, -4.8,
+            6.6,
+            P.hkTop, P.hkLeft, P.hkRight,
+            null
+          );
+
+          const rStart = hkStart + hkLen;
+          drawIsoBox(
+            ctx,
+            fx0 + finLenR * rStart, fy0 - 13.5 * rStart - zGap,
+            finLenR * spRatio, -13.5 * spRatio,
+            -finLenL, -4.8,
+            6.6,
+            P.spTop, P.spLeft, P.spRight,
+            null
+          );
+        }
+
+        drawIsoBox(
+          ctx,
+          fx0, fy0 - zSi,
+          finLenR, -13.5,
+          -finLenL, -4.8,
+          6.8,
+          P.siTop, P.siLeft, P.siRight,
+          state.theme === 'dark' ? 'rgba(15,23,42,0.55)' : 'rgba(15,23,42,0.35)'
+        );
+      }
+    });
+
+    if (state.flashes.gaa > 0.03) {
+      const fg = state.flashes.gaa;
+      const gg = ctx.createRadialGradient(wx, wy, 2, wx, wy, 48);
+      gg.addColorStop(0, `rgba(255,255,255,${0.92 * fg})`);
+      gg.addColorStop(0.42, `rgba(2,132,199,${0.52 * fg})`);
+      gg.addColorStop(1, 'rgba(2,132,199,0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.ellipse(wx, wy, 52, 24, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 3D GAA Labels & Color-Coded Layer Legend
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.text;
+    ctx.font = '700 13px Inter, sans-serif';
+    ctx.fillText('3D GAA Nanosheet Stack', wx, wBaseY + 26);
+
+    const legItems = [
+      { col: P.siTop, label: 'Si Sheets', x: wx - 98 },
+      { col: P.spTop, label: `Inner Spacer (${state.dIS.toFixed(1)} nm)`, x: wx - 22 },
+      { col: P.hkTop, label: 'HKMG', x: wx + 102 }
+    ];
+    legItems.forEach(it => {
+      ctx.fillStyle = it.col;
+      ctx.fillRect(it.x - 14, wBaseY + 37, 9, 9);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = P.textSub;
+      ctx.font = '600 10.5px Inter, sans-serif';
+      ctx.fillText(it.label, it.x - 2, wBaseY + 45);
+    });
+
+    // -------------------------------------------------------------------------
+    // G. STAGE 3: Scattered Diffracted Rays & Perspective 2D SXR Detector
+    // -------------------------------------------------------------------------
+    const detQuad = {
+      tl: { x: 1184, y: 102 },
+      tr: { x: 1320, y: 132 },
+      br: { x: 1320, y: 318 },
+      bl: { x: 1184, y: 288 }
+    };
+
+    const mapDet = (u, v) => ({
+      x: detQuad.tl.x + u * (detQuad.tr.x - detQuad.tl.x),
+      y: (detQuad.tl.y + u * (detQuad.tr.y - detQuad.tl.y)) + v * (detQuad.bl.y - detQuad.tl.y)
+    });
+
+    const pSpec = mapDet(0.50, 0.42);
+    const pHorizL = mapDet(0.0, 0.80);
+    const pHorizR = mapDet(1.0, 0.80);
+
+    const rayTargets = [
+      { pt: mapDet(0.18, 0.62), col: P.sxrViolet, w: 1.4, m: -2 },
+      { pt: mapDet(0.32, 0.49), col: P.sxrBlue,   w: 1.8, m: -1 },
+      { pt: pSpec,              col: '#d97706',   w: 2.3, m: 0  },
+      { pt: mapDet(0.68, 0.49), col: P.sxrBlue,   w: 1.8, m: 1  },
+      { pt: mapDet(0.82, 0.62), col: P.sxrCyan,   w: 1.4, m: 2  }
+    ];
+
+    const fanG = ctx.createLinearGradient(wx, wy, pSpec.x, pSpec.y);
+    fanG.addColorStop(0, 'rgba(2, 132, 199, 0.28)');
+    fanG.addColorStop(1, 'rgba(124, 58, 237, 0.08)');
+    ctx.beginPath();
+    ctx.moveTo(wx, wy);
+    ctx.lineTo(detQuad.tl.x + 12, detQuad.tl.y + 34);
+    ctx.lineTo(detQuad.bl.x + 10, detQuad.bl.y - 26);
+    ctx.closePath();
+    ctx.fillStyle = fanG;
+    ctx.fill();
+
+    rayTargets.forEach(rt => {
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.lineTo(rt.pt.x, rt.pt.y);
+      ctx.strokeStyle = rt.col;
+      ctx.globalAlpha = rt.m === 0 ? 0.72 : 0.45;
+      ctx.lineWidth = rt.w;
+      ctx.stroke();
+      ctx.globalAlpha = 1.0;
+    });
+
+    const baseRayAng = Math.atan2(pSpec.y - wy, pSpec.x - wx);
+    state.pulses.forEach(p => {
+      const localD = p.d - (GEO.seg0 + GEO.seg1 + GEO.seg2 + GEO.seg3);
+      if (localD < 0 || localD > GEO.seg4 + 14) return;
+      const frac = Math.min(1, localD / GEO.seg4);
+      const rad = 18 + frac * (GEO.seg4 - 44);
+      const alpha = (1 - Math.pow(Math.max(0, frac - 0.82) / 0.18, 2)) * 0.88;
+
+      [
+        { dr: -6, col: P.sxrViolet, lw: 1.8 },
+        { dr: 0,  col: P.sxrBlue,   lw: 2.3 },
+        { dr: 6,  col: P.sxrCyan,   lw: 1.6 }
+      ].forEach(arc => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(wx, wy, Math.max(10, rad + arc.dr), baseRayAng - 0.34, Math.min(0.03, baseRayAng + 0.25));
+        ctx.strokeStyle = arc.col;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = arc.lw;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      rayTargets.forEach(rt => {
+        const bx = wx + (rt.pt.x - wx) * frac;
+        const by = wy + (rt.pt.y - wy) * frac;
+        ctx.beginPath();
+        ctx.arc(bx, by, rt.m === 0 ? 3.5 : 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // H. Perspective-Tilted 2D SXR Detector with Grazing Conical Diffraction
+    // -------------------------------------------------------------------------
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(detQuad.tr.x, detQuad.tr.y);
+    ctx.lineTo(detQuad.tr.x + 9, detQuad.tr.y - 2);
+    ctx.lineTo(detQuad.br.x + 9, detQuad.br.y - 2);
+    ctx.lineTo(detQuad.br.x, detQuad.br.y);
+    ctx.closePath();
+    ctx.fillStyle = P.mirrorBody;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(detQuad.tl.x, detQuad.tl.y);
+    ctx.lineTo(detQuad.tr.x, detQuad.tr.y);
+    ctx.lineTo(detQuad.br.x, detQuad.br.y);
+    ctx.lineTo(detQuad.bl.x, detQuad.bl.y);
+    ctx.closePath();
+    ctx.fillStyle = '#060a16';
+    ctx.fill();
+    ctx.strokeStyle = P.sxrCyan;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+
+    ctx.clip();
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = 0.8;
+    for (let t = 0.2; t <= 0.8; t += 0.2) {
+      const a = mapDet(t, 0), b = mapDet(t, 0.80);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      const c = mapDet(0, t), d = mapDet(1, t);
+      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+    }
+
+    const drawConicalArc = (radV, radU, strokeStyle, lw) => {
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const th = Math.PI * (i / 40);
+        const u = 0.5 + radU * Math.cos(th);
+        const v = 0.80 - radV * Math.sin(th);
+        const pt = mapDet(u, v);
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    };
+
+    ctx.setLineDash([4, 3]);
+    drawConicalArc(0.38, 0.39, 'rgba(56, 189, 248, 0.48)', 1.2);
+    drawConicalArc(0.56, 0.45, 'rgba(167, 139, 250, 0.30)', 0.9);
+    drawConicalArc(0.22, 0.27, 'rgba(167, 139, 250, 0.30)', 0.9);
+    ctx.setLineDash([]);
+
+    const activeHarms = state.harmonics.filter(h => h.isTransmittedSxr);
+    const sampled = [];
+    const stride = Math.max(1, Math.floor(activeHarms.length / 10));
+    for (let i = 0; i < activeHarms.length; i += stride) sampled.push(activeHarms[i]);
+
+    const maxLog = activeHarms.length ? Math.max(...activeHarms.map(h => h.transLog10)) : -6.0;
+    const detPulse = state.flashes.det;
+    let sumM1 = 0, sumM2 = 0;
+
+    const orders = [
+      { mx: -2, my: 0 }, { mx: -1, my: 0 }, { mx: 1, my: 0 }, { mx: 2, my: 0 },
+      { mx: -1, my: 1 }, { mx: 0, my: 1 },  { mx: 1, my: 1 },
+      { mx: -1, my: -1 }, { mx: 0, my: -1 }, { mx: 1, my: -1 }
+    ];
+
+    sampled.forEach(h => {
+      const specW = Math.max(0.14, Math.pow(10, (h.transLog10 - maxLog) * 0.42));
+      orders.forEach(({ mx, my }) => {
+        const wlNorm = Math.max(0.28, Math.min(1.65, h.wlNm / 13.0));
+        const radV = my === 0 ? 0.38 : (my === 1 ? 0.56 : 0.22);
+        const radU = my === 0 ? 0.39 : (my === 1 ? 0.45 : 0.27);
+        const du = mx * 0.165 * wlNorm;
+        if (Math.abs(du) >= radU * 0.96) return;
+
+        const dv = radV * Math.sqrt(Math.max(0, 1 - (du / radU) * (du / radU)));
+        const u = 0.5 + du;
+        const v = 0.80 - dv;
+        if (u < 0.04 || u > 0.96 || v < 0.06 || v > 0.78) return;
+
+        const ff = computeGaaFormFactor(mx, my, h.wlNm, state.dIS);
+        const ordScale = (Math.abs(mx) === 2 ? 0.65 : 1.0) * (my !== 0 ? 0.65 : 1.0);
+        const inten = Math.min(1.0, specW * ff * ordScale * (0.85 + detPulse * 0.50));
+
+        if (my === 0 && Math.abs(mx) === 1) sumM1 += inten;
+        if (my === 0 && Math.abs(mx) === 2) sumM2 += inten;
+
+        const pt = mapDet(u, v);
+        const rSpot = (2.1 + 2.4 * inten) * (1 + detPulse * 0.28);
+
+        const sg = ctx.createRadialGradient(pt.x, pt.y, 0.2, pt.x, pt.y, rSpot * 2.3);
+        sg.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, 0.5 + inten * 0.6)})`);
+        sg.addColorStop(0.45, energyToSxrColor(h.ev, Math.min(1, 0.45 + inten * 0.7)));
+        sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, rSpot * 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+
+    const ratioEl = document.getElementById('formFactorIndicator');
+    if (ratioEl) {
+      const ratio = sumM1 > 0.001 ? (sumM2 / sumM1) : 0;
+      ratioEl.textContent = `Diffraction Ratio I(\u00B12)/I(\u00B11): ${ratio.toFixed(2)}`;
+    }
+
+    // Specular Halo peeking around Central Specular Beamstop (m = 0)
+    const haloR = 13 + detPulse * 7;
+    const hg = ctx.createRadialGradient(pSpec.x, pSpec.y, 4, pSpec.x, pSpec.y, haloR * 1.9);
+    hg.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    hg.addColorStop(0.35, `rgba(253, 224, 71, ${0.78 + detPulse * 0.22})`);
+    hg.addColorStop(0.7, `rgba(56, 189, 248, ${0.35 + detPulse * 0.35})`);
+    hg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(pSpec.x, pSpec.y, haloR * 1.9, 0, Math.PI * 2); ctx.fill();
+
+    const pTopMid = mapDet(0.5, 0);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(pTopMid.x, pTopMid.y); ctx.lineTo(pSpec.x, pSpec.y); ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(pSpec.x, pSpec.y, 5.2, 6.4, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Sample Horizon opaque shaded band at bottom of detector face
+    ctx.beginPath();
+    ctx.moveTo(pHorizL.x, pHorizL.y);
+    ctx.lineTo(pHorizR.x, pHorizR.y);
+    ctx.lineTo(detQuad.br.x, detQuad.br.y);
+    ctx.lineTo(detQuad.bl.x, detQuad.bl.y);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+    ctx.fill();
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(pHorizL.x, pHorizL.y); ctx.lineTo(pHorizR.x, pHorizR.y); ctx.stroke();
+
+    ctx.restore(); // End detector clip
+
+    // Detector Labels
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.text;
+    ctx.font = '700 13px Inter, sans-serif';
+    ctx.fillText('2D SXR Detector', 1254, 344);
+    ctx.fillStyle = P.textSub;
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.fillText('Specular Beamstop (m = 0)', 1254, 361);
+    ctx.fillStyle = P.sxrCyan;
+    ctx.font = '600 10.5px Inter, sans-serif';
+    ctx.fillText('Conical Arcs & Sample Horizon', 1254, 377);
+
+    // -------------------------------------------------------------------------
+    // I. Stage Focus Spotlight Dimming
+    // -------------------------------------------------------------------------
+    if (state.stage !== 0) {
+      const zones = {
+        1: { x: 16,  w: 572 },
+        2: { x: 592, w: 248 },
+        3: { x: 844, w: 500 }
+      };
+      const z = zones[state.stage];
+      ctx.save();
+      ctx.fillStyle = P.dimMask;
+      if (z.x > 0) ctx.fillRect(0, 52, z.x, SH - 52);
+      if (z.x + z.w < SW) ctx.fillRect(z.x + z.w, 52, SW - (z.x + z.w), SH - 52);
+      rrect(ctx, z.x, 54, z.w, SH - 62, 12);
+      ctx.strokeStyle = P.focusStroke;
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([7, 5]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // ===========================================================================
+  // 8. BOTTOM PANEL RENDERER: SYNCHRONIZED LOG-SCALE HHG SPECTRUM (10^0..10^-9)
+  // ===========================================================================
+  function getSpecBounds() {
+    const W = dims.spec.w;
+    const H = dims.spec.h;
+    return {
+      left: 72,
+      right: W - 26,
+      top: 44,
+      bottom: H - 56,
+      plotW: Math.max(120, W - 98),
+      plotH: Math.max(90, H - 100),
+      minLog: -9.0,
+      maxLog: 0.45
+    };
+  }
+
+  function renderSpectrum() {
+    const P = PALETTES[state.theme];
+    const gas = GAS_DATA[state.gas];
+    const flt = FILTER_DATA[state.filter];
+    const dpr = specCanvas.width / dims.spec.w;
+    const B = getSpecBounds();
+    const ctx = specCtx;
+
+    const maxEv = gas.plotMaxEv[state.laserWl];
+    const cutoffEv = gas.cutoffEv[state.laserWl];
+
+    const xFromEv = ev => B.left + (ev / maxEv) * B.plotW;
+    const yFromLog = lg => {
+      const c = Math.max(B.minLog, Math.min(B.maxLog, lg));
+      const frac = (c - B.minLog) / (B.maxLog - B.minLog);
+      return B.bottom - frac * B.plotH;
+    };
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = P.bg;
+    ctx.fillRect(0, 0, dims.spec.w, dims.spec.h);
+
+    // 1. Horizontal Logarithmic Gridlines (10^0 down to 10^-9)
+    const supMap = { '0': '\u2070', '-2': '\u207B\u00B2', '-4': '\u207B\u2074', '-6': '\u207B\u2076', '-8': '\u207B\u2078', '-9': '\u207B\u2079' };
+    for (let dec = 0; dec >= -9; dec--) {
+      const y = yFromLog(dec);
+      const isMajor = dec % 2 === 0 || dec === -9;
+      ctx.strokeStyle = isMajor ? P.gridMajor : P.grid;
+      ctx.lineWidth = isMajor ? 1.0 : 0.55;
+      ctx.beginPath();
+      ctx.moveTo(B.left, y);
+      ctx.lineTo(B.right, y);
+      ctx.stroke();
+
+      if (isMajor) {
+        ctx.textAlign = 'right';
+        ctx.fillStyle = P.textSub;
+        ctx.font = '600 10.5px Inter, sans-serif';
+        ctx.fillText(`10${supMap[String(dec)]}`, B.left - 9, y + 3.5);
+      }
+    }
+
+    // 2. Shaded Translucent Band: Metallic Filter Transmission Window
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(B.left, B.bottom);
+    const steps = 180;
+    for (let i = 0; i <= steps; i++) {
+      const ev = (i / steps) * maxEv;
+      const tr = flt.transmission(ev);
+      const yTr = B.bottom - Math.min(1, tr * 1.45) * (B.plotH * 0.72);
+      ctx.lineTo(xFromEv(ev), yTr);
+    }
+    ctx.lineTo(B.right, B.bottom);
+    ctx.closePath();
+    ctx.fillStyle = P.filterFill;
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const ev = (i / steps) * maxEv;
+      const tr = flt.transmission(ev);
+      const yTr = B.bottom - Math.min(1, tr * 1.45) * (B.plotH * 0.72);
+      if (i === 0) ctx.moveTo(xFromEv(ev), yTr);
+      else ctx.lineTo(xFromEv(ev), yTr);
+    }
+    ctx.strokeStyle = P.filterStroke;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Vertical Dashed Reference Marker: Si L-edge (99.8 eV / 12.4 nm)
+    if (SI_L_EDGE_EV < maxEv) {
+      const xSi = xFromEv(SI_L_EDGE_EV);
+      const bandW = Math.max(8, xFromEv(104) - xFromEv(96));
+      ctx.fillStyle = P.siEdgeFill;
+      ctx.fillRect(xSi - bandW / 2, B.top, bandW, B.plotH);
+
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = P.siEdgeLine;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(xSi, B.top);
+      ctx.lineTo(xSi, B.bottom);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = P.siEdgeLine;
+      ctx.font = '700 10.5px Inter, sans-serif';
+      ctx.fillText('Si L-edge', xSi, B.top + 14);
+      ctx.font = '600 9.5px Inter, sans-serif';
+      ctx.fillText('99.8 eV / 12.4 nm', xSi, B.top + 26);
+    }
+
+    // 4. Argon Cooper Minimum (~50 eV) Reference Marker
+    if (gas.cooperMinEv !== null && gas.cooperMinEv < maxEv) {
+      const xCm = xFromEv(gas.cooperMinEv);
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = P.cooperLine;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(xCm, B.top + 36);
+      ctx.lineTo(xCm, B.bottom);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = P.cooperLine;
+      ctx.font = '700 10px Inter, sans-serif';
+      ctx.fillText('Ar Cooper Minimum (~50 eV)', xCm, B.top + 32);
+    }
+
+    // 5. Dynamic Cutoff Marker (E_max = Ip + 3.17 Up)
+    const xCut = xFromEv(cutoffEv);
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = P.cutoffLine;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(xCut, B.top + 36);
+    ctx.lineTo(xCut, B.bottom);
+    ctx.stroke();
+    ctx.restore();
+
+    const alignCutRight = xCut > B.right - 220;
+    ctx.textAlign = alignCutRight ? 'right' : 'left';
+    ctx.fillStyle = P.cutoffLine;
+    ctx.font = '700 10.5px Inter, sans-serif';
+    const cutXText = alignCutRight ? xCut - 6 : xCut + 6;
+    ctx.fillText(`Cutoff (${cutoffEv} eV)`, cutXText, B.top + 48);
+    ctx.font = '500 9.5px Inter, sans-serif';
+    ctx.fillText('E_max = Ip + 3.17 Up', cutXText, B.top + 60);
+
+    // 6. Dashed Gray Curve: Raw HHG Source Yield Envelope
+    ctx.save();
+    ctx.beginPath();
+    state.harmonics.forEach((h, idx) => {
+      const px = xFromEv(h.ev);
+      const py = yFromLog(h.rawLog10);
+      h.xPx = px;
+      h.yRawPx = py;
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = P.rawCurve;
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
+    ctx.restore();
+
+    // 7. Discrete Odd-Harmonic Spectral Comb Peaks (2n+1)ω₀
+    const nPeaks = state.harmonics.length;
+    const halfW = Math.max(1.3, Math.min(4.6, (B.plotW / Math.max(nPeaks, 20)) * 0.36));
+
+    state.harmonics.forEach((h, idx) => {
+      const px = h.xPx;
+      const normX = (px - B.left) / B.plotW;
+      const isHov = idx === state.hoveredIdx;
+
+      // Synchronized luminous wave sweep across transmitted SXR peaks
+      let sweep = 0;
+      if (h.isTransmittedSxr && state.specSweep >= 0 && state.specSweep <= 1.25) {
+        const d = Math.abs(normX - state.specSweep);
+        if (d < 0.11) sweep = Math.pow(1 - d / 0.11, 2);
+      }
+
+      const pyTrans = yFromLog(h.transLog10 + sweep * 0.25);
+      h.yTransPx = pyTrans;
+
+      // Fundamental Drive Laser Peak at ω₀ (10^0) in crimson red
+      if (h.q === 1) {
+        const pyFund = yFromLog(0.0);
+        ctx.beginPath();
+        ctx.moveTo(px - halfW * 1.35, B.bottom);
+        ctx.lineTo(px, pyFund);
+        ctx.lineTo(px + halfW * 1.35, B.bottom);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
+        ctx.fill();
+        ctx.strokeStyle = isHov ? '#facc15' : P.laserRed;
+        ctx.lineWidth = isHov ? 2.2 : 1.7;
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = P.laserRed;
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.fillText('Drive Laser \u03C9\u2080 (10\u2070, Foil Blocked >10\u2077\u00D7)', px + 8, pyFund + 9);
+        return;
+      }
+
+      // Attenuated/blocked harmonics (gas self-absorption + foil stopband) in muted gray
+      if (!h.isTransmittedSxr) {
+        if (h.rawLog10 > B.minLog + 0.1 || isHov) {
+          ctx.beginPath();
+          ctx.moveTo(px - halfW * 0.85, B.bottom);
+          ctx.lineTo(px, h.yRawPx);
+          ctx.lineTo(px + halfW * 0.85, B.bottom);
+          ctx.closePath();
+          ctx.fillStyle = P.blockedBar;
+          ctx.fill();
+          ctx.strokeStyle = isHov ? '#facc15' : P.blockedBar;
+          ctx.lineWidth = isHov ? 2.0 : 0.9;
+          ctx.stroke();
+        }
+        return;
+      }
+
+      // Transmitted SXR Comb Peak colored by wavelength (violet/blue/cyan)
+      const strokeCol = energyToSxrColor(h.ev, 0.96);
+      const fillCol = energyToSxrColor(h.ev, isHov ? 0.92 : (0.45 + sweep * 0.42));
+
+      ctx.beginPath();
+      ctx.moveTo(px - halfW, B.bottom);
+      ctx.lineTo(px, pyTrans);
+      ctx.lineTo(px + halfW, B.bottom);
+      ctx.closePath();
+      ctx.fillStyle = fillCol;
+      ctx.fill();
+      ctx.strokeStyle = isHov ? '#facc15' : strokeCol;
+      ctx.lineWidth = isHov ? 2.2 : (sweep > 0.2 ? 1.9 : 1.2);
+      ctx.stroke();
+
+      if (sweep > 0.22 || isHov) {
+        ctx.beginPath();
+        ctx.arc(px, pyTrans, isHov ? 4.2 : 3.0 * sweep, 0, Math.PI * 2);
+        ctx.fillStyle = isHov ? '#facc15' : '#ffffff';
+        ctx.fill();
+      }
+    });
+
+    // Interactive Hover Crosshair
+    if (state.hoveredIdx >= 0 && state.harmonics[state.hoveredIdx]) {
+      const hp = state.harmonics[state.hoveredIdx];
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(hp.xPx, B.top);
+      ctx.lineTo(hp.xPx, B.bottom);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 8. Axes Framing
+    ctx.strokeStyle = P.textSub;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(B.left, B.top);
+    ctx.lineTo(B.left, B.bottom);
+    ctx.lineTo(B.right, B.bottom);
+    ctx.stroke();
+
+    ctx.strokeStyle = P.gridMajor;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(B.left, B.top);
+    ctx.lineTo(B.right, B.top);
+    ctx.stroke();
+
+    // Top Axis: Wavelength λ = λ0 / (2n+1) in nm
+    const evStep = maxEv > 240 ? 40 : (maxEv > 150 ? 25 : 20);
+    ctx.textAlign = 'center';
+    for (let ev = evStep; ev < maxEv - 5; ev += evStep) {
+      const tx = xFromEv(ev);
+      ctx.strokeStyle = P.textSub;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(tx, B.top - 5); ctx.lineTo(tx, B.top); ctx.stroke();
+
+      const wlNm = HC_EV_NM / ev;
+      const wlLabel = wlNm >= 100 ? wlNm.toFixed(0) : wlNm.toFixed(1);
+      ctx.fillStyle = P.sxrCyan;
+      ctx.font = '700 10px Inter, sans-serif';
+      ctx.fillText(`${wlLabel}`, tx, B.top - 9);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.text;
+    ctx.font = '700 10.5px Inter, sans-serif';
+    ctx.fillText('Wavelength \u03BB = \u03BB\u2080 / (2n+1) [nm]', B.left + B.plotW / 2, 14);
+
+    // Bottom Axes: Row 1 = Harmonic Frequency (ω0, 3ω0, 5ω0, ..., (2n+1)ω0), Row 2 = Photon Energy (eV)
+    let lastQx = -100;
+    ctx.textAlign = 'center';
+    state.harmonics.forEach(h => {
+      const forceShow = h.q === 1 || h.q === 3 || h.q === 5;
+      if (forceShow || (h.xPx - lastQx >= 58 && h.xPx < B.right - 22)) {
+        if (h.xPx - lastQx < 24 && h.q !== 1) return;
+        ctx.fillStyle = h.q === 1 ? P.laserRed : P.text;
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.fillText(h.q === 1 ? '\u03C9\u2080' : `${h.q}\u03C9\u2080`, h.xPx, B.bottom + 14);
+        lastQx = h.xPx;
+      }
+    });
+
+    for (let ev = evStep; ev < maxEv - 5; ev += evStep) {
+      const bx = xFromEv(ev);
+      ctx.strokeStyle = P.textSub;
+      ctx.beginPath(); ctx.moveTo(bx, B.bottom); ctx.lineTo(bx, B.bottom + 4); ctx.stroke();
+
+      ctx.fillStyle = P.textSub;
+      ctx.font = '600 9.5px Inter, sans-serif';
+      ctx.fillText(`${ev} eV`, bx, B.bottom + 29);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.text;
+    ctx.font = '700 11px Inter, sans-serif';
+    ctx.fillText('Harmonic Frequency (2n+1)\u03C9\u2080  \u2022  Photon Energy (eV)', B.left + B.plotW / 2, B.bottom + 47);
+
+    // Left Y-Axis Title
+    ctx.save();
+    ctx.translate(18, B.top + B.plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.text;
+    ctx.font = '700 11px Inter, sans-serif';
+    ctx.fillText('Relative Intensity (Log Scale)', 0, 0);
+    ctx.restore();
+
+    // 9. Clean Legend Box in Upper Right
+    const legW = 212;
+    const legH = 82;
+    const legX = B.right - legW - 10;
+    const legY = B.top + 8;
+
+    rrect(ctx, legX, legY, legW, legH, 8);
+    ctx.fillStyle = P.legendBg;
+    ctx.fill();
+    ctx.strokeStyle = P.legendBorder;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const lx = legX + 10;
+    let ly = legY + 18;
+    ctx.textAlign = 'left';
+    ctx.font = '600 10px Inter, sans-serif';
+
+    // Item 1: Raw HHG Source Yield Envelope
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = P.rawCurve;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(lx, ly - 3); ctx.lineTo(lx + 18, ly - 3); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = P.text;
+    ctx.fillText('Raw Source Yield Envelope', lx + 24, ly);
+
+    // Item 2: Transmitted SXR Comb
+    ly += 19;
+    ctx.fillStyle = P.sxrCyan;
+    ctx.fillRect(lx + 2, ly - 8, 14, 9);
+    ctx.fillStyle = P.text;
+    ctx.fillText('Transmitted SXR Comb (2n+1)\u03C9\u2080', lx + 24, ly);
+
+    // Item 3: Metallic Foil Passband
+    ly += 19;
+    ctx.fillStyle = P.filterFill;
+    ctx.strokeStyle = P.filterStroke;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(lx + 2, ly - 8, 14, 9);
+    ctx.strokeRect(lx + 2, ly - 8, 14, 9);
+    ctx.fillStyle = P.text;
+    ctx.fillText(flt.bandLabel, lx + 24, ly);
+
+    // Item 4: Attenuated / Blocked Orders
+    ly += 19;
+    ctx.fillStyle = P.blockedBar;
+    ctx.fillRect(lx + 2, ly - 8, 14, 9);
+    ctx.fillStyle = P.textSub;
+    ctx.fillText('Foil-Blocked / Self-Absorbed', lx + 24, ly);
+
+    ctx.restore();
+  }
+
+  // ===========================================================================
+  // 9. INTERACTIVE HOVER & TOUCH SPECTRUM INSPECTION TOOLTIP
+  // ===========================================================================
+  function formatSci(val) {
+    if (val <= 0) return '0';
+    const exp = Math.floor(Math.log10(val));
+    const mant = val / Math.pow(10, exp);
+    return `${mant.toFixed(2)} &times; 10<sup>${exp}</sup>`;
+  }
+
+  function handleSpectrumPointer(clientX, clientY) {
+    const rect = specCanvas.getBoundingClientRect();
+    const mx = clientX - rect.left;
+    const my = clientY - rect.top;
+    const B = getSpecBounds();
+
+    if (mx < B.left - 8 || mx > B.right + 8 || my < B.top - 10 || my > B.bottom + 14) {
+      state.hoveredIdx = -1;
+      specTooltip.style.opacity = '0';
+      return;
+    }
+
+    let bestIdx = -1;
+    let bestDist = 24;
+    state.harmonics.forEach((h, idx) => {
+      const d = Math.abs(h.xPx - mx);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = idx;
+      }
+    });
+
+    state.hoveredIdx = bestIdx;
+    if (bestIdx >= 0) {
+      const h = state.harmonics[bestIdx];
+      const statusTxt = h.q === 1
+        ? 'Drive Laser (Foil Blocked)'
+        : (h.isTransmittedSxr ? 'Transmitted SXR Comb' : 'Foil-Blocked / Self-Absorbed');
+
+      specTooltip.innerHTML = `
+        <div class="tt-head">
+          <span>Harmonic Order q = ${h.q} (${h.q === 1 ? '&omega;<sub>0</sub>' : h.q + '&omega;<sub>0</sub>'})</span>
+          <span>n = ${h.n}</span>
+        </div>
+        <div class="tt-row"><span class="tt-k">Wavelength (&lambda;):</span><span class="tt-v">${h.wlNm >= 100 ? h.wlNm.toFixed(1) : h.wlNm.toFixed(2)} nm</span></div>
+        <div class="tt-row"><span class="tt-k">Photon Energy:</span><span class="tt-v">${h.ev.toFixed(2)} eV</span></div>
+        <div class="tt-row"><span class="tt-k">Raw Source Yield:</span><span class="tt-v">${formatSci(h.rawYield)}</span></div>
+        <div class="tt-row"><span class="tt-k">Transmitted Intensity:</span><span class="tt-v">${formatSci(h.transYield)}</span></div>
+        <div class="tt-row"><span class="tt-k">Band Status:</span><span class="tt-v">${statusTxt}</span></div>
+      `;
+
+      const clampedX = Math.max(122, Math.min(rect.width - 122, h.xPx));
+      const tipY = Math.max(118, (h.isTransmittedSxr ? h.yTransPx : h.yRawPx) - 10);
+      specTooltip.style.left = `${clampedX}px`;
+      specTooltip.style.top = `${tipY}px`;
+      specTooltip.style.opacity = '1';
+    } else {
+      specTooltip.style.opacity = '0';
+    }
+  }
+
+  specCanvas.addEventListener('mousemove', e => handleSpectrumPointer(e.clientX, e.clientY));
+  specCanvas.addEventListener('mouseleave', () => {
+    state.hoveredIdx = -1;
+    specTooltip.style.opacity = '0';
+  });
+  specCanvas.addEventListener('touchstart', e => {
+    if (e.touches.length > 0) {
+      handleSpectrumPointer(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+  specCanvas.addEventListener('touchmove', e => {
+    if (e.touches.length > 0) {
+      handleSpectrumPointer(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+
+  // ===========================================================================
+  // 10. SIMULATION UPDATE LOOP & UI EVENT WIRING
+  // ===========================================================================
+  function updateSimulation(dt) {
+    state.simTime += dt;
+
+    // Continuous downward noble gas flow
+    state.gasAtoms.forEach(a => {
+      a.yFrac += a.speed * dt;
+      if (a.yFrac > 1.0) a.yFrac -= 1.0;
+    });
+
+    // Periodic femtosecond laser pulse injection
+    state.pulseTimer += dt;
+    if (state.pulseTimer >= 1.55) {
+      state.pulseTimer = 0;
+      spawnPulse();
+    }
+
+    // Advance pulse packets along optical path & trigger synchronized flashes
+    const speed = 470;
+    const dGas = GEO.seg0;
+    const dFoil = GEO.seg0 + GEO.seg1;
+    const dMir = dFoil + GEO.seg2;
+    const dGaa = dMir + GEO.seg3;
+    const dDet = GEO.totalDist;
+
+    for (let i = state.pulses.length - 1; i >= 0; i--) {
+      const p = state.pulses[i];
+      p.d += speed * dt;
+
+      if (!p.hitGas && p.d >= dGas) {
+        p.hitGas = true;
+        state.flashes.gas = 1.0;
+        state.specSweep = 0.0;
+        spawnElectronBurst();
+      }
+      if (!p.hitFoil && p.d >= dFoil) {
+        p.hitFoil = true;
+        state.flashes.foil = 1.0;
+      }
+      if (!p.hitMirror && p.d >= dMir) {
+        p.hitMirror = true;
+        state.flashes.mirror = 1.0;
+      }
+      if (!p.hitGaa && p.d >= dGaa) {
+        p.hitGaa = true;
+        state.flashes.gaa = 1.0;
+      }
+      if (!p.hitDet && p.d >= dDet) {
+        p.hitDet = true;
+        state.flashes.det = 1.0;
+      }
+
+      if (p.d > dDet + 95) {
+        state.pulses.splice(i, 1);
+      }
+    }
+
+    // Decay optical interaction flashes
+    state.flashes.gas = Math.max(0, state.flashes.gas - dt * 2.2);
+    state.flashes.foil = Math.max(0, state.flashes.foil - dt * 2.5);
+    state.flashes.mirror = Math.max(0, state.flashes.mirror - dt * 2.6);
+    state.flashes.gaa = Math.max(0, state.flashes.gaa - dt * 2.3);
+    state.flashes.det = Math.max(0, state.flashes.det - dt * 2.0);
+
+    // Advance synchronized spectrum sweep
+    if (state.specSweep >= 0) {
+      state.specSweep += dt * 1.15;
+      if (state.specSweep > 1.3) state.specSweep = -1;
+    }
+
+    // Update ionized electron streaks
+    for (let i = state.electrons.length - 1; i >= 0; i--) {
+      const e = state.electrons[i];
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      e.life -= e.decay * dt;
+      if (e.life <= 0) state.electrons.splice(i, 1);
+    }
+  }
+
+  function syncReadouts() {
+    const gas = GAS_DATA[state.gas];
+    const flt = FILTER_DATA[state.filter];
+    document.getElementById('laserReadout').textContent = `${state.laserWl} nm`;
+    document.getElementById('gasReadout').textContent = gas.symbol;
+    document.getElementById('filterReadout').textContent = flt.shortLabel;
+    document.getElementById('disReadout').textContent = `${state.dIS.toFixed(1)} nm`;
+    document.getElementById('specSummaryPill').textContent =
+      `${gas.symbol} \u00B7 ${state.laserWl} nm \u00B7 ${flt.bandLabel}`;
+  }
+
+  document.getElementById('laserSelect').addEventListener('change', e => {
+    state.laserWl = parseInt(e.target.value, 10);
+    computeHarmonics();
+    syncReadouts();
+  });
+
+  document.getElementById('gasSelect').addEventListener('change', e => {
+    state.gas = e.target.value;
+    computeHarmonics();
+    syncReadouts();
+  });
+
+  document.getElementById('filterSelect').addEventListener('change', e => {
+    state.filter = e.target.value;
+    computeHarmonics();
+    syncReadouts();
+  });
+
+  document.getElementById('disSlider').addEventListener('input', e => {
+    state.dIS = parseFloat(e.target.value);
+    syncReadouts();
+  });
+
+  const stageNames = [
+    'All Stages Active',
+    'Stage 1: HHG & IR Filtering',
+    'Stage 2: Broadband Focusing',
+    'Stage 3: 3D GAA Scattering'
+  ];
+  document.getElementById('stageGroup').addEventListener('click', e => {
+    const btn = e.target.closest('.stage-btn');
+    if (!btn) return;
+    state.stage = parseInt(btn.dataset.stage, 10);
+    document.querySelectorAll('.stage-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('stageStatusPill').textContent = stageNames[state.stage];
+  });
+
+  const playBtn = document.getElementById('playBtn');
+  playBtn.addEventListener('click', () => {
+    state.playing = !state.playing;
+    playBtn.textContent = state.playing ? 'Pause' : 'Play';
+  });
+
+  const themeBtn = document.getElementById('themeBtn');
+  themeBtn.addEventListener('click', () => {
+    state.theme = state.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    themeBtn.textContent = state.theme === 'light' ? 'Dark Mode' : 'Light Mode';
+  });
+
+  let lastTs = 0;
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (state.playing) {
+      updateSimulation(dt);
+    }
+    renderSchematic();
+    renderSpectrum();
+    requestAnimationFrame(animateLoop);
+  }
+
+  window.onload = function () {
+    initGasAtoms();
+    computeHarmonics();
+    syncReadouts();
+    resizeCanvases();
+    spawnPulse();
+    requestAnimationFrame(animateLoop);
+  };
+})();
+</script>
+</body>
+</html>
