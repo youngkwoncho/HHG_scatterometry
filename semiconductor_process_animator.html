@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Semiconductor Process Flow Animator v2 — GAA, FinFET & CMOS DRAM</title>
+<style>
+  :root {
+    --bg: #0a101f;
+    --panel: #111a2e;
+    --panel-2: #16223b;
+    --border: #243554;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.14);
+    --gold: #facc15;
+    --green: #34d399;
+    --rose: #fb7185;
+    --purple: #c084fc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding: 16px;
+  }
+  .app {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  header {
+    background: linear-gradient(135deg, #111a2e 0%, #162542 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .title-block h1 {
+    font-size: 1.24rem;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.2px;
+  }
+  .title-block p {
+    font-size: 0.83rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .pill-btn {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid #334155;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .pill-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .pill-btn.active {
+    background: var(--gold);
+    color: #090d16;
+    border-color: var(--gold);
+  }
+  .pill-btn.cutaway-active {
+    background: var(--purple);
+    color: #090d16;
+    border-color: var(--purple);
+  }
+  .pill-btn.lang-active {
+    background: var(--accent);
+    color: #090d16;
+    border-color: var(--accent);
+  }
+
+  .top-controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .device-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .device-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dev-tab {
+    background: #182338;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 0.87rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .dev-tab:hover { color: var(--text); border-color: var(--accent); }
+  .dev-tab.active {
+    background: var(--accent);
+    color: #06101f;
+    border-color: var(--accent);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
+  }
+
+  .playback-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl-btn {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid #334155;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .ctrl-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .ctrl-btn.primary {
+    background: var(--green);
+    color: #052e16;
+    border-color: var(--green);
+  }
+  .ctrl-btn.primary.playing {
+    background: var(--rose);
+    color: #fff;
+    border-color: var(--rose);
+  }
+  .speed-select {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 6px;
+  }
+  .step-pill {
+    background: #0f172a;
+    border: 1px solid #22324f;
+    border-radius: 8px;
+    padding: 7px 9px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .step-pill:hover { border-color: var(--accent); }
+  .step-pill.done {
+    border-color: rgba(52, 211, 153, 0.4);
+    background: rgba(52, 211, 153, 0.06);
+  }
+  .step-pill.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.4);
+  }
+  .step-num {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .step-short {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1.05fr;
+    gap: 14px;
+  }
+  @media (max-width: 1024px) {
+    .stage-grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    gap: 8px;
+  }
+  .card-sub {
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .canvas-box {
+    position: relative;
+    width: 100%;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 10px;
+    background: #060b16;
+    border: 1px solid #1e2d48;
+  }
+  #canvas3D {
+    cursor: grab;
+    touch-action: none;
+  }
+  #canvas3D:active { cursor: grabbing; }
+  .hud-overlay {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    background: rgba(10, 16, 31, 0.86);
+    border: 1px solid #243554;
+    border-radius: 8px;
+    padding: 5px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .hud-btns { display: flex; flex-wrap: wrap; gap: 5px; }
+  .hud-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .hud-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .hud-btn.active { background: var(--accent); color: #06101f; border-color: var(--accent); }
+  .hud-btn.cut-on { background: var(--purple); color: #06101f; border-color: var(--purple); }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid rgba(255,255,255,0.18); }
+
+  .info-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 1024px) {
+    .info-panel { grid-template-columns: 1fr; }
+  }
+  .info-col {
+    background: rgba(11, 18, 34, 0.72);
+    border: 1px solid #1e2e4a;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .info-col.highlight-draw { border-left: 3px solid var(--gold); }
+  .info-col.highlight-sxr { border-left: 3px solid var(--accent); }
+  .info-col.highlight-proc { border-left: 3px solid var(--green); }
+  .col-tag {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .col-title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .col-body {
+    font-size: 0.83rem;
+    color: #cbd5e1;
+  }
+  .col-body ul {
+    padding-left: 16px;
+    margin-top: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .tag-chip {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-right: 4px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-block">
+      <h1 id="hdrTitle">Advanced Semiconductor Fabrication Animator v2: GAA &middot; FinFET &middot; CMOS DRAM</h1>
+      <p id="hdrSub">Physically Corrected 3D Disjoint Geometry (Symmetric Full / Front Cutaway) + Synchronized 2D Cross-Sections</p>
+    </div>
+    <div class="header-actions">
+      <button class="pill-btn" id="btnCutawayTop">3D View: Symmetric Full</button>
+      <button class="pill-btn" id="btnLabelMode">Hide Labels</button>
+      <button class="pill-btn lang-active" id="btnLangKR">한국어</button>
+      <button class="pill-btn" id="btnLangEN">English</button>
+    </div>
+  </header>
+
+  <section class="top-controls">
+    <div class="device-row">
+      <div class="device-tabs" id="deviceTabs">
+        <button class="dev-tab active" data-dev="gaa">1. 3D GAA Nanosheet (MBCFET)</button>
+        <button class="dev-tab" data-dev="finfet">2. 3D FinFET (Bulk RMG)</button>
+        <button class="dev-tab" data-dev="dram">3. CMOS DRAM (6F&sup2; BCAT + HAR Cap)</button>
+      </div>
+      <div class="playback-bar">
+        <button class="ctrl-btn" id="btnPrev">&larr; Prev</button>
+        <button class="ctrl-btn primary" id="btnPlay">&#9654; Play Process</button>
+        <button class="ctrl-btn" id="btnNext">Next &rarr;</button>
+        <button class="ctrl-btn" id="btnReplayStep">&#8635; Replay Step</button>
+        <select class="speed-select" id="speedSel" title="Animation Speed">
+          <option value="0.7">0.7x Slow</option>
+          <option value="1.0" selected>1.0x Normal</option>
+          <option value="1.6">1.6x Fast</option>
+        </select>
+      </div>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </section>
+
+  <section class="stage-grid">
+    <!-- Left: Interactive 3D Build-Up -->
+    <div class="card">
+      <div class="card-head">
+        <span id="title3D">3D Process Build-Up (Symmetric Disjoint Blocks)</span>
+        <span class="card-sub" id="stepBadge3D">Step 1 / 8</span>
+      </div>
+      <div class="canvas-box">
+        <canvas id="canvas3D" width="600" height="440"></canvas>
+        <div class="hud-overlay">
+          <span id="camReadout">Drag to Rotate | Yaw: -32&deg; | Tilt: 24&deg;</span>
+          <div class="hud-btns">
+            <button class="hud-btn" id="btnCutawayHud">Cutaway: OFF</button>
+            <button class="hud-btn" id="btnSpin">Auto-Spin</button>
+            <button class="hud-btn" id="btnFront">Front Cut</button>
+            <button class="hud-btn" id="btnResetCam">Reset 3D</button>
+          </div>
+        </div>
+      </div>
+      <div class="legend" id="matLegend"></div>
+    </div>
+
+    <!-- Right: 2D Cross-Section -->
+    <div class="card">
+      <div class="card-head">
+        <span id="title2D">2D Cross-Section Blueprint</span>
+        <span class="card-sub" id="cutLabel2D">Channel Cut (X-Z) + Gate Cut Inset (Y-Z)</span>
+      </div>
+      <canvas id="canvas2D" width="600" height="440"></canvas>
+      <div style="font-size:0.78rem; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+        <span id="sketchHint">Tip: Toggle "Cutaway" to inspect buried internal layers symmetrically; use "Hide Labels" to view the bare structure.</span>
+        <span id="animStatus" style="color:var(--green); font-weight:700;">Step Complete</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed Step Breakdown -->
+  <section class="info-panel">
+    <div class="info-col highlight-proc">
+      <span class="col-tag" style="color:var(--green);" id="tagProc">PROCESS STEP &amp; PHYSICS</span>
+      <div class="col-title" id="stepTitle">Step 1</div>
+      <div class="col-body" id="stepDesc"></div>
+    </div>
+    <div class="info-col highlight-draw">
+      <span class="col-tag" style="color:var(--gold);" id="tagDraw">HOW TO DRAW (SKETCH TIP)</span>
+      <div class="col-body" id="stepDraw"></div>
+    </div>
+    <div class="info-col highlight-sxr">
+      <span class="col-tag" style="color:var(--accent);" id="tagSxr">SXR METROLOGY RELEVANCE</span>
+      <div class="col-body" id="stepSxr"></div>
+      <div id="sxrChips"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+// ============================================================================
+// Curriculum Data (Bilingual KR / EN) for GAA, FinFET, and CMOS DRAM
+// ============================================================================
+const DEVICES = {
+  gaa: {
+    cutLabel: { kr: "채널 방향 단면 (X-Z) + 게이트 수직 단면 인셋 (Y-Z)", en: "Along-Channel Cut (X-Z) + Across-Channel Inset (Y-Z)" },
+    legend: [
+      { color: "#334155", kr: "Si 기판 / 서브핀 (Sub-fin)", en: "Si Substrate / Sub-fin" },
+      { color: "#38bdf8", kr: "Si 나노시트 채널 (3-Stack)", en: "Si Nanosheet Channel (3-Stack)" },
+      { color: "#f97316", kr: "희생층 SiGe (Sacrificial)", en: "Sacrificial SiGe" },
+      { color: "#64748b", kr: "STI / ILD0 산화막 (SiO\u2082)", en: "STI / ILD0 Oxide (SiO\u2082)" },
+      { color: "#94a3b8", kr: "더미 폴리 게이트", en: "Dummy Poly Gate" },
+      { color: "#facc15", kr: "SiN 외벽 / 이너 스페이서", en: "SiN Outer / Inner Spacer" },
+      { color: "#10b981", kr: "S/D 에피택시 (Epi)", en: "S/D Epitaxy" },
+      { color: "#a855f7", kr: "High-k / Metal Gate (360\u00B0)", en: "High-k / Metal Gate (360\u00B0)" }
+    ],
+    steps: [
+      {
+        short: { kr: "1. Si/SiGe 초격자 성장", en: "1. Si/SiGe Superlattice" },
+        title: { kr: "Step 1: Si / SiGe 다층 초격자 에피택시 성장 (Superlattice Epitaxy)", en: "Step 1: Alternating Si / SiGe Superlattice Epitaxy" },
+        desc: {
+          kr: "단결정 Si 기판(하부 서브핀 영역 포함) 위에 희생층인 <strong>SiGe (~25–30% Ge)</strong>와 채널층인 <strong>Si</strong>를 교대로 3단 에피택시 성장시킵니다. SiGe는 추후 선택적 식각으로 제거되어 3개의 나노시트가 공중에 뜨는 공간을 만듭니다.",
+          en: "Alternating sacrificial <strong>SiGe (~25–30% Ge)</strong> and channel <strong>Si</strong> layers are epitaxially grown above the bulk Si sub-fin region. SiGe will later be selectively etched away to release 3 suspended Si nanosheets."
+        },
+        draw: {
+          kr: "<ul><li>바닥에 Si 기판과 얇은 하부 서브핀(PTS 도핑 영역)을 그립니다.</li><li>그 위로 <strong>SiGe(주황) \u2192 Si(하늘)</strong> 3쌍을 평행하게 쌓아 올리고 맨 위가 Si 채널로 끝나게 그립니다.</li></ul>",
+          en: "<ul><li>Draw the bulk Si substrate and a low sub-fin pedestal.</li><li>Stack 3 alternating pairs of <strong>SiGe (sacrificial)</strong> and <strong>Si (channel)</strong> horizontally, ending with top Si.</li></ul>"
+        },
+        sxr: {
+          kr: "초격자 각 층의 두께(6~10 nm)와 Ge 조성 비율이 추후 채널 두께와 식각 선택비를 결정합니다. SXR은 Si L-edge(12.4 nm)를 활용해 다층박막 두께와 Ge 농도를 비파괴 동시 계측합니다.",
+          en: "Individual sheet thickness (6–10 nm) and Ge% govern final channel thickness and etch selectivity. SXR measures multilayer thickness and Ge composition simultaneously."
+        },
+        chips: ["Superlattice Pitch", "Si/SiGe Thickness", "Ge% Stoichiometry"]
+      },
+      {
+        short: { kr: "2. 핀 패터닝 & STI", en: "2. Fin Patterning & STI" },
+        title: { kr: "Step 2: 나노시트 스택 핀 패터닝 및 STI 절연막 형성", en: "Step 2: Multilayer Fin Patterning & STI Isolation" },
+        desc: {
+          kr: "SADP/SAQP 패터닝으로 초격자 적층막을 수직 식각하여 나노시트 핀(폭 W_eff)을 정의합니다. 주변 트렌치를 SiO\u2082(STI)로 채우고 평탄화·리세스하여 최하단 SiGe 층 바로 아래(서브핀 높이)까지 STI를 맞춥니다.",
+          en: "The superlattice is anisotropically etched into active nanosheet fins (defining W_eff). Surrounding trenches are filled with STI SiO\u2082 and recessed down to the sub-fin height right below the bottom SiGe layer."
+        },
+        draw: {
+          kr: "<ul><li>Y-Z 인셋 단면에서 Si/SiGe 적층 기둥을 세우고, 하단 서브핀 양옆을 회색 STI 산화막으로 채웁니다.</li><li>STI 높이가 최하단 SiGe 아래에 오도록 그려야 추후 3개 시트 모두 360\u00B0 래핑이 가능합니다.</li></ul>",
+          en: "<ul><li>In the Y-Z cut, draw the stacked Si/SiGe pillar above the sub-fin and fill STI oxide flush with the sub-fin top.</li><li>Keeping STI below the bottom SiGe ensures all 3 sheets get full 360\u00B0 gate wrap later.</li></ul>"
+        },
+        sxr: {
+          kr: "Fin CD, 측벽 각도(SWA), 그리고 STI 리세스 깊이가 채널 폭 산포와 서브핀 누설(Punch-through)을 좌우합니다.",
+          en: "Fin CD, sidewall angle (SWA), and STI recess height govern drive current uniformity and sub-fin leakage."
+        },
+        chips: ["Fin CD", "Sidewall Angle (SWA)", "STI Recess Depth"]
+      },
+      {
+        short: { kr: "3. 더미 게이트 & 스페이서", en: "3. Dummy Gate & Spacer" },
+        title: { kr: "Step 3: 더미 폴리 게이트 및 외벽 스페이서 형성", en: "Step 3: Dummy Poly Gate & Sidewall Spacer Formation" },
+        desc: {
+          kr: "후속 고온 에피 공정에서 메탈 게이트를 보호하기 위해, 먼저 <strong>더미 폴리(a-Si) 게이트</strong>를 핀과 90\u00B0 수직 교차하여 패터닝하고 양옆에 <strong>Low-k SiN 외벽 스페이서</strong>를 증착합니다.",
+          en: "To protect the final HKMG from high-temperature S/D epitaxy, a sacrificial <strong>dummy poly gate</strong> is patterned orthogonally across the fin, flanked by <strong>Low-k SiN outer spacers</strong>."
+        },
+        draw: {
+          kr: "<ul><li>X-Z 단면 중앙에 더미 게이트를 세우고 좌우 벽면에 얇은 노란색 외벽 스페이서를 붙입니다.</li><li>Y-Z 인셋에서는 더미 게이트가 핀의 좌·상·우를 감싸고 있는 모습을 표현합니다.</li></ul>",
+          en: "<ul><li>Draw the central Dummy Gate flanked by thin outer spacers in X-Z.</li><li>In the Y-Z inset, show the dummy gate straddling the left, top, and right sides of the stack.</li></ul>"
+        },
+        sxr: {
+          kr: "더미 게이트 CD와 외벽 스페이서 두께가 최종 물리 게이트 길이(L_g)와 S/D 간격을 결정합니다.",
+          en: "Dummy gate CD and outer spacer width set the final physical gate length (L_g) and S/D offset."
+        },
+        chips: ["Gate Length (Lg)", "Outer Spacer Width", "Gate Height"]
+      },
+      {
+        short: { kr: "4. S/D 캐비티 식각", en: "4. S/D Cavity Etch" },
+        title: { kr: "Step 4: 소스/드레인 캐비티 식각 (S/D Cavity Etch)", en: "Step 4: Anisotropic Source/Drain Cavity Etch" },
+        desc: {
+          kr: "외벽 스페이서를 자기정렬 마스크로 삼아 양쪽 소스/드레인 영역의 Si/SiGe 적층막을 서브핀 높이까지 수직 식각합니다. 이로써 게이트 아래 초격자 층들의 좌우 측벽이 대칭으로 노출됩니다.",
+          en: "Using outer spacers as a self-aligned mask, the Si/SiGe stack in both S/D regions is anisotropically etched down to the sub-fin, symmetrically exposing the sidewalls of all alternating layers."
+        },
+        draw: {
+          kr: "<ul><li>외벽 스페이서 바깥쪽의 Si/SiGe 층들을 좌우 대칭으로 깎아내어 U자형 캐비티를 그립니다.</li><li>중앙 게이트 아래에만 Si/SiGe 샌드위치가 남아 측벽이 노출된 상태입니다.</li></ul>",
+          en: "<ul><li>Etch the Si/SiGe stack outside both outer spacers symmetrically down to the sub-fin level.</li><li>Only the Si/SiGe sandwich beneath the gate remains with exposed sidewalls.</li></ul>"
+        },
+        sxr: {
+          kr: "S/D 캐비티 깊이와 바닥 라운딩, 측벽 수직도가 후속 에피택시 결함 및 하부 누설 전류를 좌우합니다.",
+          en: "S/D cavity etch depth, bottom profile, and sidewall verticality control epitaxy defectivity and sub-channel leakage."
+        },
+        chips: ["S/D Cavity Depth", "Bottom Profile", "Lateral Undercut"]
+      },
+      {
+        short: { kr: "5. 이너 스페이서 형성 \u2605", en: "5. Inner Spacer \u2605" },
+        title: { kr: "Step 5: SiGe 측면 리세스 및 이너 스페이서 형성 (GAA 핵심 공정 \u2605)", en: "Step 5: Lateral SiGe Indentation & Inner Spacer Formation (\u2605 Key GAA Step)" },
+        desc: {
+          kr: "노출된 <strong>SiGe 희생층 3개 층의 양끝만 측면으로 선택 식각(Indentation, 깊이 d_IS)</strong>한 뒤, 오목한 홈에 절연체(SiN/SiOCN)를 채워 <strong>이너 스페이서(Inner Spacer)</strong>를 형성합니다. 3D 뷰 상단의 <strong>Cutaway</strong>를 켜면 양쪽 이너 스페이서 정렬을 대칭으로 확인할 수 있습니다.",
+          en: "Both ends of the 3 exposed <strong>SiGe layers are selectively indented laterally (depth d_IS)</strong> and filled with Low-k dielectric (SiN/SiOCN) to form <strong>Inner Spacers</strong>. Toggle <strong>Cutaway</strong> to inspect the symmetric inner spacers directly."
+        },
+        draw: {
+          kr: "<ul><li>3개 SiGe 층의 좌우 양쪽 끝을 안쪽으로 파내고 외벽 스페이서 아래에 일직선으로 정렬된 노란색 이너 스페이서 블록을 끼워 넣습니다.</li></ul>",
+          en: "<ul><li>Indent both ends of all 3 SiGe layers and insert dielectric Inner Spacer plugs aligned directly beneath the outer spacers.</li></ul>"
+        },
+        sxr: {
+          kr: "<strong>SXR 대표 응용처.</strong> 상부 시트에 가려진 매립 이너 스페이서 깊이(d_IS, 4~6 nm)는 CD-SEM으로 볼 수 없고 광학 OCD에서 강하게 상관되지만, SXR은 Si L-edge(12.4 nm) 투과·산란으로 비파괴 정밀 복원합니다.",
+          en: "<strong>Key SXR application.</strong> Buried beneath upper sheets, inner spacer depth (d_IS, 4–6 nm) is invisible to CD-SEM and correlated in optical OCD, but directly resolved by SXR scatterometry."
+        },
+        chips: ["Inner Spacer Depth (d_IS)", "Si L-edge (12.4 nm)", "Buried Interface"]
+      },
+      {
+        short: { kr: "6. S/D 에피택시 성장", en: "6. S/D Epitaxy" },
+        title: { kr: "Step 6: 대칭 소스/드레인 에피택시 성장 (S/D Epitaxy)", en: "Step 6: Symmetric Selective Source/Drain Epitaxial Growth" },
+        desc: {
+          kr: "양쪽 캐비티에서 노출된 Si 나노시트 끝단과 바닥 기판을 시드로 도핑된 에피택시(nFET: Si:P, pFET: SiGe:B)를 대칭 성장시켜 3단 나노시트 채널을 병렬 연결하고 응력(Strain)을 인가합니다.",
+          en: "In-situ doped epitaxy (Si:P for nFET, SiGe:B for pFET) grows symmetrically in both cavities from exposed Si nanosheet ends, merging all 3 stacked channels and imparting strain."
+        },
+        draw: {
+          kr: "<ul><li>좌우 양쪽 S/D 캐비티를 초록색 에피택시 블록으로 대칭 채워 넣습니다.</li><li>Si 나노시트 끝단은 S/D와 직접 맞닿고, SiGe 층은 이너 스페이서로 완벽히 격리됩니다.</li></ul>",
+          en: "<ul><li>Fill both left and right S/D cavities symmetrically with epitaxial blocks.</li><li>Show Si sheet ends touching S/D directly while SiGe layers are blocked by Inner Spacers.</li></ul>"
+        },
+        sxr: {
+          kr: "S/D 에피 높이, 내부 보이드(Void), 및 Ge/도펀트 농도 균일도가 접촉 저항(R_csd) 산포를 결정합니다.",
+          en: "S/D epi height, internal voids, and Ge/dopant uniformity directly govern contact resistance (R_csd)."
+        },
+        chips: ["S/D Epi Height", "Epi Void Detection", "Strain / Ge%"]
+      },
+      {
+        short: { kr: "7. ILD & 채널 릴리즈 \u2605", en: "7. ILD & Channel Release \u2605" },
+        title: { kr: "Step 7: ILD0 평탄화, 더미 게이트 제거 및 나노시트 채널 릴리즈", en: "Step 7: ILD0 CMP, Dummy Gate Pull & Nanosheet Channel Release" },
+        desc: {
+          kr: "양쪽 S/D 위를 ILD0 산화막으로 덮고 CMP 평탄화한 뒤 더미 폴리 게이트를 제거합니다. 이어서 <strong>초고선택비 등방성 식각</strong>으로 3개 <strong>SiGe 희생층을 완전히 제거(Channel Release)</strong>하면 3개의 Si 나노시트가 공중에 뜹니다.",
+          en: "ILD0 oxide covers both S/D regions and is CMP-planarized to pull out the dummy gate. Ultra-selective isotropic etching removes all 3 remaining <strong>SiGe layers (Channel Release)</strong>, suspending 3 Si nanosheets in mid-air."
+        },
+        draw: {
+          kr: "<ul><li>양옆 S/D 위를 회색 ILD0로 대칭 덮습니다.</li><li>중앙 더미 게이트와 주황색 SiGe 3층을 모두 지워 <strong>3개의 Si 나노시트가 공중에 떠 있는 다리(Bridge)</strong> 형태를 그립니다.</li></ul>",
+          en: "<ul><li>Cap both S/D regions symmetrically with gray ILD0 oxide.</li><li>Erase the dummy gate and all 3 SiGe layers so the <strong>3 Si nanosheets float like bridges</strong> between S/D and Inner Spacers.</li></ul>"
+        },
+        sxr: {
+          kr: "채널 릴리즈 후 잔류 SiGe 찌꺼기(Residue), Si 시트 두께 손실(Thinning), 및 시트 휨/스티션(Stiction) 검출이 필수입니다.",
+          en: "Post-release metrology verifies zero SiGe residue, Si nanosheet thickness control, and absence of sheet bending/stiction."
+        },
+        chips: ["Channel Release Gap", "Si Sheet Thickness", "SiGe Residue"]
+      },
+      {
+        short: { kr: "8. HKMG 360\u00B0 래핑 완성", en: "8. HKMG 360\u00B0 Wrap" },
+        title: { kr: "Step 8: ALD High-k / Metal Gate 360\u00B0 래핑 완성 (RMG)", en: "Step 8: Conformal ALD HKMG 360\u00B0 Wrapping Completion (RMG)" },
+        desc: {
+          kr: "원자층 증착(ALD)으로 계면 산화막(IL), <strong>HfO\u2082 High-k</strong>, 일함수 금속(WFM)을 공중에 뜬 3개 Si 나노시트의 <strong>사방(360\u00B0 상·하·좌·우)</strong>에 빈틈없이 감싸고 게이트 금속을 채워 GAA 소자를 완성합니다.",
+          en: "ALD wraps interfacial oxide, <strong>HfO\u2082 High-k</strong>, and work-function metal (WFM) conformally around <strong>all 4 sides (360\u00B0)</strong> of every suspended Si nanosheet, completing the Gate-All-Around transistor."
+        },
+        draw: {
+          kr: "<ul><li>공중에 떠 있던 Si 나노시트 사이사이 3개 갭과 상단 게이트 트렌치를 보라색 HKMG로 아래부터 꽉 채웁니다.</li><li>우측 Y-Z 인셋에서 <strong>최하단 시트 바닥까지 보라색 HKMG가 360\u00B0 완전히 감싸고 있음</strong>을 확인하세요!</li></ul>",
+          en: "<ul><li>Fill all 3 inter-sheet gaps and the gate trench bottom-up with purple HKMG.</li><li>In the Y-Z inset, clearly highlight <strong>360\u00B0 HKMG wrapping all 3 sheets cleanly above the STI floor</strong>!</li></ul>"
+        },
+        sxr: {
+          kr: "8~12 nm의 좁은 시트 간 갭 내부로 High-k와 WFM이 보이드(Void)나 핀치오프 없이 균일하게 채워졌는지 확인하는 것이 V_t 수율의 핵심입니다.",
+          en: "Verifying void-free ALD High-k and WFM fill inside the tight 8–12 nm inter-sheet gaps is essential for V_t uniformity."
+        },
+        chips: ["HKMG Gap Fill", "Work-Function Metal", "360\u00B0 Electrostatic Control"]
+      }
+    ]
+  },
+
+  finfet: {
+    cutLabel: { kr: "핀 수직 단면 (Y-Z: 3면 게이트 래핑) + 채널 방향 인셋 (X-Z)", en: "Across-Fin Cut (Y-Z: Tri-Gate Wrap) + Along-Fin Inset (X-Z)" },
+    legend: [
+      { color: "#334155", kr: "Si 기판 (Substrate)", en: "Si Substrate" },
+      { color: "#38bdf8", kr: "3D Si 핀 채널 (Fin)", en: "3D Si Fin Channel" },
+      { color: "#64748b", kr: "STI / ILD0 산화막 (SiO\u2082)", en: "STI / ILD0 Oxide" },
+      { color: "#94a3b8", kr: "더미 폴리 게이트", en: "Dummy Poly Gate" },
+      { color: "#facc15", kr: "SiN 스페이서 / 하드마스크", en: "SiN Spacer / Hardmask" },
+      { color: "#10b981", kr: "Raised S/D 에피택시", en: "Raised S/D Epitaxy" },
+      { color: "#a855f7", kr: "High-k / Metal Gate (3면)", en: "HKMG (3-Sided Tri-Gate)" }
+    ],
+    steps: [
+      {
+        short: { kr: "1. 기판 & SADP 마스크", en: "1. Substrate & SADP" },
+        title: { kr: "Step 1: Bulk Si 기판 및 SADP/SAQP 핀 하드마스크 패터닝", en: "Step 1: Bulk Si Substrate & SADP/SAQP Hardmask Patterning" },
+        desc: {
+          kr: "단결정 Si 웨이퍼 위에 초미세 핀 피치(24~34 nm)를 구현하기 위해 자기정렬 이중/사중 패터닝(SADP/SAQP)으로 좁은 질화막 하드마스크 라인을 형성합니다.",
+          en: "Self-Aligned Double/Quadruple Patterning (SADP/SAQP) forms ultra-narrow nitride hardmask lines on a bulk Si wafer to achieve sub-30 nm fin pitches beyond single-exposure lithography limits."
+        },
+        draw: {
+          kr: "<ul><li>평평한 Bulk Si 기판을 그리고, 그 위에 좁고 일정한 간격의 노란색 하드마스크 2개를 대칭으로 올려 그립니다.</li></ul>",
+          en: "<ul><li>Draw a flat bulk Si substrate topped with 2 narrow, evenly pitched hardmask blocks.</li></ul>"
+        },
+        sxr: {
+          kr: "SADP/SAQP에서 발생하는 홀수/짝수 피치 워킹(Pitch Walking)과 마스크 CD 편차를 정밀 계측해야 후속 핀 균일도가 확보됩니다.",
+          en: "Measuring pitch walking (odd/even pitch asymmetry) and mask CD uniformity after SADP/SAQP prevents downstream fin variability."
+        },
+        chips: ["Pitch Walking", "Hardmask CD", "SAQP Uniformity"]
+      },
+      {
+        short: { kr: "2. 3D Si 핀 식각", en: "2. 3D Si Fin Etch" },
+        title: { kr: "Step 2: 고종횡비 3D Si 핀 식각 (High-Aspect-Ratio Fin Etch)", en: "Step 2: High-Aspect-Ratio 3D Si Fin Anisotropic Etch" },
+        desc: {
+          kr: "하드마스크를 따라 Bulk Si을 위에서 아래로 깊게 수직 식각하여 얇고 높은 <strong>3D 실리콘 핀(Fin)</strong>을 만듭니다. 실제 핀은 식각 특성과 기계적 안정성 때문에 위가 좁고 아래가 약간 넓은 <strong>테이퍼(SWA ~86–88\u00B0)</strong> 형태를 띱니다.",
+          en: "Bulk Si is anisotropically etched top-down using the hardmask to carve tall, slender <strong>3D Silicon Fins</strong> with a realistic <strong>tapered profile (SWA ~86–88\u00B0)</strong>."
+        },
+        draw: {
+          kr: "<ul><li>하드마스크 아래로 Si 트렌치가 파여 나가며 상어 지느러미(Fin)처럼 솟은 좁은 사다리꼴 기둥 2개를 그립니다.</li><li>상단 폭(Top CD ~5–7 nm)과 측벽 각도(SWA)를 표시하세요.</li></ul>",
+          en: "<ul><li>Show trenches etching down around the hardmasks to leave 2 tall, slightly tapered trapezoidal Si fins.</li><li>Label Top Fin CD (~5–7 nm) and Sidewall Angle (SWA).</li></ul>"
+        },
+        sxr: {
+          kr: "핀 폭(Fin CD)이 1 nm만 변해도 문턱전압(V_t)과 단채널 효과(SCE)가 크게 흔들립니다. SXR은 고종횡비 핀의 상·중·하단 CD와 SWA를 동시에 복원합니다.",
+          en: "A 1 nm Fin CD shift strongly impacts V_t and short-channel control. SXR resolves Top/Mid/Bottom Fin CD and SWA simultaneously."
+        },
+        chips: ["Top/Bottom Fin CD", "Fin SWA", "Fin Height / LWR"]
+      },
+      {
+        short: { kr: "3. STI 매립 & 핀 노출", en: "3. STI Fill & Fin Reveal" },
+        title: { kr: "Step 3: STI 산화막 매립, CMP 및 리세스 식각 (Fin Reveal)", en: "Step 3: STI Oxide Fill, CMP & Controlled Fin Reveal Recess" },
+        desc: {
+          kr: "하드마스크를 제거하고 핀 사이 트렌치를 FCVD SiO\u2082(STI)로 채워 CMP 평탄화한 뒤, 리세스 식각으로 STI 높이를 낮추어 <strong>활성 핀 높이(Active Fin Height, H_fin)</strong>를 노출시킵니다.",
+          en: "After hardmask strip, trenches are filled with STI SiO\u2082, CMP-planarized, and recessed downward to expose the exact <strong>Active Fin Height (H_fin)</strong>, setting effective width W_eff = 2H_fin + W_fin."
+        },
+        draw: {
+          kr: "<ul><li>핀 사이 하단을 회색 STI 산화막으로 채우고 상단 활성 핀(H_fin)이 노출되도록 그립니다.</li><li><strong>유효 채널 폭 W_eff = 2H_fin + W_fin</strong> 공식을 옆에 적어두세요!</li></ul>",
+          en: "<ul><li>Fill the lower half between fins with gray STI oxide, exposing active fin height (H_fin) above.</li><li>Write the key formula: <strong>W_eff = 2H_fin + W_fin</strong>.</li></ul>"
+        },
+        sxr: {
+          kr: "STI 리세스 깊이(H_fin)가 곧 트랜지스터의 유효 폭(W_eff)입니다. SXR은 좁은 핀 간 트렌치 바닥 STI 높이와 보이드 유무를 정확히 측정합니다.",
+          en: "STI recess depth directly sets active fin height (H_fin) and drive current. SXR accurately measures STI recess height and trench voids."
+        },
+        chips: ["Active Fin Height (H_fin)", "STI Recess", "W_eff Control"]
+      },
+      {
+        short: { kr: "4. 더미 게이트 & 스페이서", en: "4. Dummy Gate & Spacer" },
+        title: { kr: "Step 4: 더미 폴리 게이트 및 외벽 스페이서 패터닝", en: "Step 4: Dummy Poly Gate & Sidewall Spacer Formation" },
+        desc: {
+          kr: "노출된 두 Si 핀 위를 90\u00B0 수직 교차하여 감싸는 <strong>더미 폴리 게이트</strong>와 좌우 <strong>SiN 외벽 스페이서</strong>를 패터닝합니다. 3D 모델은 핀과 게이트가 서로 관통하지 않도록 비교차(Disjoint) 서브 블록으로 정확히 3면을 감쌉니다.",
+          en: "A sacrificial <strong>dummy poly gate</strong> and flanking <strong>SiN spacers</strong> are patterned orthogonally over both Si fins, conformally straddling their left, top, and right faces."
+        },
+        draw: {
+          kr: "<ul><li>Y-Z 메인 단면에서 더미 게이트가 두 핀의 좌·상·우 3면을 아치처럼 감싸도록 그립니다.</li><li>X-Z 인셋에서는 핀 위에 수직으로 선 게이트와 좌우 스페이서를 표현합니다.</li></ul>",
+          en: "<ul><li>In Y-Z, draw the dummy gate straddling the left, top, and right faces of both fins.</li><li>In the X-Z inset, draw the gate block and outer spacers sitting over the fin.</li></ul>"
+        },
+        sxr: {
+          kr: "핀을 감싸는 게이트 하단(Foot) 프로파일과 스페이서 두께가 기생 커패시턴스와 유효 게이트 길이를 결정합니다.",
+          en: "Gate foot profile over fin topography and spacer thickness govern effective gate length and parasitic capacitance."
+        },
+        chips: ["Gate CD (Lg)", "Gate Foot Profile", "Spacer Thickness"]
+      },
+      {
+        short: { kr: "5. S/D 리세스 & 에피 성장", en: "5. Raised S/D Epi" },
+        title: { kr: "Step 5: S/D 핀 리세스 및 다이아몬드형 에피택시 성장 (Raised S/D)", en: "Step 5: S/D Fin Recess & Diamond-Shaped Raised S/D Epitaxy" },
+        desc: {
+          kr: "게이트 바깥쪽 핀을 리세스한 뒤 결정면(111) 성장 속도 차이를 이용해 <strong>다이아몬드 형상의 Raised S/D 에피택시</strong>(pFET: SiGe, nFET: Si:P)를 성장시켜 접촉 저항을 낮추고 채널에 응력을 인가합니다.",
+          en: "Fins outside the gate spacers are recessed and regrown via selective epitaxy into faceted <strong>diamond-shaped Raised S/D</strong> structures (SiGe for pFET, Si:P for nFET) to lower contact resistance and add channel strain."
+        },
+        draw: {
+          kr: "<ul><li>X-Z 인셋에서 게이트 스페이서 바깥쪽 양옆에 볼록하게 솟은 초록색 Raised S/D 에피를 그립니다.</li><li>FinFET은 GAA와 달리 <strong>이너 스페이서가 없다</strong>는 점이 GAA와의 차이입니다.</li></ul>",
+          en: "<ul><li>Draw raised green S/D epi blocks flanking both gate spacers in the X-Z inset.</li><li>Difference from GAA: <strong>FinFET has no inner spacers.</strong></li></ul>"
+        },
+        sxr: {
+          kr: "인접 핀 간 S/D 에피 병합(Merge) 여부, 패싯 형상, 하부 에어갭 크기가 소자 저항과 커패시턴스를 좌우합니다.",
+          en: "Epi facet geometry, fin-to-fin merging uniformity, and underlying air-gap dimensions strongly impact S/D resistance and capacitance."
+        },
+        chips: ["Raised S/D Volume", "Epi Facet / Merge", "Sub-Epi Air-Gap"]
+      },
+      {
+        short: { kr: "6. ILD 평탄화 & 더미 제거", en: "6. ILD & Dummy Pull" },
+        title: { kr: "Step 6: ILD0 증착/CMP 및 더미 폴리 게이트 제거", en: "Step 6: ILD0 Deposition, CMP & Dummy Poly Gate Removal" },
+        desc: {
+          kr: "양쪽 S/D 영역을 층간절연막(ILD0)으로 덮고 CMP 평탄화한 뒤 더미 폴리 게이트를 선택적으로 제거해 게이트 트렌치를 엽니다. FinFET은 단일 Si 핀이므로 GAA의 '채널 릴리즈' 공정이 없습니다.",
+          en: "ILD0 oxide covers both S/D regions and is CMP-planarized; the dummy poly gate is then pulled to open the gate trench. Unlike GAA, FinFET needs no sacrificial SiGe channel release."
+        },
+        draw: {
+          kr: "<ul><li>X-Z 인셋에서 S/D 위를 회색 ILD0로 덮고, 중앙 더미 게이트를 지워 핀 상단과 3면이 다시 드러난 빈 게이트 트렌치를 그립니다.</li></ul>",
+          en: "<ul><li>Cap both S/D epi regions with gray ILD0 in the X-Z inset and erase the dummy poly to expose the empty gate trench over the fin.</li></ul>"
+        },
+        sxr: {
+          kr: "더미 폴리 제거 후 트렌치 바닥 잔류물과 노출된 핀 상단 라운딩(Corner Rounding) 손상을 확인합니다.",
+          en: "Verifying clean dummy-poly pull and minimal Si fin corner rounding ensures reliable High-k dielectric integrity."
+        },
+        chips: ["Gate Trench CD", "Fin Corner Rounding", "Poly Residue"]
+      },
+      {
+        short: { kr: "7. 3면 HKMG 완성", en: "7. Tri-Gate HKMG" },
+        title: { kr: "Step 7: 3면(Tri-Gate) HKMG 래핑 및 메탈 컨택 완성", en: "Step 7: 3-Sided (Tri-Gate) HKMG Wrapping & Contact Completion" },
+        desc: {
+          kr: "게이트 트렌치 내부에 ALD로 <strong>HfO\u2082 High-k와 일함수 금속(WFM)</strong>을 아래에서 위로 채워 핀의 <strong>3면(좌·상·우)</strong>을 감쌉니다. 바닥면은 기판과 연결되어 있어 게이트 제어가 닿지 않으며, 이 바닥 누설 한계를 해결하기 위해 4면 제어인 GAA로 진화했습니다.",
+          en: "ALD fills the gate trench bottom-up with <strong>HfO\u2082 High-k and WFM</strong> wrapping <strong>3 sides (left, top, right)</strong> of the Si fin. Because the bottom connects to the substrate, sub-fin leakage drives the shift to 4-sided GAA below 3 nm."
+        },
+        draw: {
+          kr: "<ul><li>Y-Z 메인 단면에서 보라색 HKMG가 하늘색 핀의 <strong>좌·상·우 3면만 감싸고 바닥은 기판과 이어져 있음</strong>을 명확히 그립니다.</li><li><strong>'FinFET(3면 제어) \u2192 GAA(4면 제어 + 연속 가변 폭 W_eff)'</strong> 으로 이어지는 진화 방향입니다.</li></ul>",
+          en: "<ul><li>In Y-Z, show purple HKMG wrapping <strong>only 3 sides (left, top, right)</strong> while the fin bottom stays tied to the substrate.</li><li>Scaling direction: <strong>Tri-Gate (3 sides) \u2192 GAA (4 sides + variable sheet width)</strong>.</li></ul>"
+        },
+        sxr: {
+          kr: "핀 상단·측면의 High-k/WFM 스텝 커버리지와 게이트 메탈 보이드 유무를 비파괴 계측합니다.",
+          en: "Non-destructive metrology of High-k/WFM step coverage along tall fin sidewalls and metal gate fill integrity."
+        },
+        chips: ["3-Sided Tri-Gate", "Sub-Fin Leakage", "HKMG Step Coverage"]
+      }
+    ]
+  },
+
+  dram: {
+    cutLabel: { kr: "1T-1C 셀 단면도 (6F\u00B2 Buried WL \u22A5 Bitline + 대칭 HAR Cylinder Cap)", en: "1T-1C Cell Cross-Section (6F\u00B2 Buried WL \u22A5 Bitline + Symmetric HAR Cap)" },
+    legend: [
+      { color: "#334155", kr: "Si 기판 / 활성영역 (Active)", en: "Si Substrate / Active" },
+      { color: "#64748b", kr: "STI / 몰드 산화막 (Oxide)", en: "STI / Mold Oxide" },
+      { color: "#f43f5e", kr: "매립 워드라인 (bWL, Y축)", en: "Buried Wordline (bWL, Y-axis)" },
+      { color: "#facc15", kr: "SiN 캡핑 / 스페이서", en: "SiN Capping / Spacer" },
+      { color: "#f59e0b", kr: "직교 비트라인 & DC (BL, X축)", en: "Orthogonal Bitline & DC (X-axis)" },
+      { color: "#38bdf8", kr: "스토리지 컨택 (SNC/LP)", en: "Storage Node Contact (SNC/LP)" },
+      { color: "#10b981", kr: "하부전극 TiN (대칭 실린더)", en: "TiN Bottom Electrode (Symmetric)" },
+      { color: "#c084fc", kr: "High-k ZAZ + 상부 플레이트", en: "ZAZ Dielectric + Top Plate" }
+    ],
+    steps: [
+      {
+        short: { kr: "1. Active & STI 격리", en: "1. Active & STI" },
+        title: { kr: "Step 1: Si 활성영역(Active Island) 정의 및 깊은 STI 절연막 형성", en: "Step 1: Si Active Island Definition & Deep STI Isolation" },
+        desc: {
+          kr: "6F\u00B2 CMOS DRAM은 하나의 실리콘 활성영역(Active Island) 안에 <strong>2개의 셀 트랜지스터(좌우 대칭 2-Bit 공유 구조)</strong>를 배치합니다. 중앙은 비트라인(BL)을 공유하고 양쪽 끝은 각 셀의 커패시터로 연결되며, 외곽을 깊은 STI 산화막으로 격리합니다.",
+          en: "Modern 6F\u00B2 CMOS DRAM packs <strong>two symmetric cell transistors per Si active island</strong>: a shared central Bitline contact flanked by two outer Storage Node junctions, isolated by deep STI oxide trenches."
+        },
+        draw: {
+          kr: "<ul><li>Si 기판 좌우 끝을 깊게 파내어 회색 STI를 채우고, 중앙에 <strong>Si 활성영역 섬(Active Island)</strong>을 대칭으로 그립니다.</li><li>하나의 섬 안에 트랜지스터 2개가 대칭으로 들어갑니다.</li></ul>",
+          en: "<ul><li>Draw deep gray STI trenches on the left and right edges framing a central symmetric <strong>Si Active Island</strong>.</li><li>One island hosts 2 symmetric cell transistors sharing a center Bitline.</li></ul>"
+        },
+        sxr: {
+          kr: "미세 Active CD 및 깊은 STI 트렌치의 측벽 각도(SWA)와 보이드 유무가 인접 셀 간 누설 및 Row Hammer 특성에 직결됩니다.",
+          en: "Active CD, deep STI sidewall angle, and trench voids directly impact cell-to-cell leakage and Row Hammer reliability."
+        },
+        chips: ["Active Island CD", "Deep STI Profile", "6F\u00B2 Cell Pitch"]
+      },
+      {
+        short: { kr: "2. 매립 WL 트렌치 식각", en: "2. Buried WL Trench" },
+        title: { kr: "Step 2: 매립 워드라인(Buried Wordline, BCAT) 트렌치 식각", en: "Step 2: Buried Channel Array Transistor (BCAT) Trench Etch" },
+        desc: {
+          kr: "평면 트랜지스터의 단채널 누설을 막기 위해 Si 활성영역 내부로 Y축 방향의 <strong>깊은 U자형 게이트 트렌치 2개</strong>를 대칭으로 파냅니다. 전류가 U자 바닥을 돌아 흐르면서 <strong>유효 채널 길이(L_eff)</strong>가 획기적으로 길어집니다.",
+          en: "To suppress short-channel leakage and preserve refresh retention, <strong>two symmetric deep U-shaped gate trenches</strong> are etched along the Y-axis into the Si active island, extending effective channel length (L_eff)."
+        },
+        draw: {
+          kr: "<ul><li>중앙 Si 활성영역 안에 좌우 대칭으로 <strong>깊은 U자형 홈 2개</strong>를 파냅니다.</li><li>중앙 Si 기둥은 공유 Bitline 드레인, 바깥쪽 양끝 Si는 각 셀의 커패시터 소스가 됩니다.</li></ul>",
+          en: "<ul><li>Carve <strong>two symmetric U-shaped trenches</strong> into the Si active island.</li><li>The center Si post becomes the shared Bitline node; both outer Si posts become Storage Nodes.</li></ul>"
+        },
+        sxr: {
+          kr: "매립 워드라인 트렌치 깊이, 바닥 곡률, 좌우 대칭성이 셀 문턱전압(V_t)과 리프레시(t_REF) 수율을 결정합니다.",
+          en: "Recessed trench depth, bottom rounding, and left-right symmetry govern cell V_t distribution and refresh retention (t_REF)."
+        },
+        chips: ["BCAT Trench Depth", "Effective Channel (Leff)", "Bottom Rounding"]
+      },
+      {
+        short: { kr: "3. 매립 WL 매립 & 캡핑", en: "3. bWL Fill & Capping" },
+        title: { kr: "Step 3: 게이트 산화막, 매립 워드라인(TiN/W) 충진 및 SiN 캡핑", en: "Step 3: Gate Oxide, Buried Wordline (TiN/W) Fill & SiN Capping" },
+        desc: {
+          kr: "트렌치 내벽에 얇은 게이트 산화막을 형성한 뒤 TiN/W 금속을 채워 Si 표면 아래로 리세스합니다. 그 위를 <strong>질화막(SiN Capping)</strong>으로 실리콘 표면과 평탄하게 덮어 상부를 90\u00B0 직교 통과할 비트라인과의 단락을 완벽히 차단합니다.",
+          en: "Conformal gate oxide lines both trenches, followed by TiN/W fill recessed below the Si surface. A flush <strong>SiN capping layer</strong> seals the Y-running buried Wordlines (bWL) from the orthogonal Bitline above."
+        },
+        draw: {
+          kr: "<ul><li>U자 홈 하단 2/3를 빨간색 메탈(bWL)로 채우고 상단 1/3을 노란색 SiN 캡핑으로 Si 표면과 평탄하게 맞춥니다.</li><li><strong>'게이트가 실리콘 땅속에 파묻혀 있다(Buried)'</strong>가 핵심 포인트!</li></ul>",
+          en: "<ul><li>Fill the lower 2/3 of each trench with red metal (bWL) and cap the top 1/3 with yellow SiN flush with the Si surface.</li><li>Key takeaway: <strong>The Wordline gate is completely buried below the Si surface!</strong></li></ul>"
+        },
+        sxr: {
+          kr: "매립 금속 리세스 깊이와 SiN 캡핑 두께 편차가 GIDL 누설 전류와 워드라인 저항을 좌우합니다.",
+          en: "Metal recess depth and SiN cap thickness directly control GIDL leakage and Wordline RC delay."
+        },
+        chips: ["bWL Recess Depth", "SiN Cap Thickness", "GIDL Control"]
+      },
+      {
+        short: { kr: "4. 직교 비트라인(BL) 형성", en: "4. Orthogonal BL" },
+        title: { kr: "Step 4: 중앙 다이렉트 컨택(DC) 및 90\u00B0 직교 비트라인(BL) 형성", en: "Step 4: Central Direct Contact (DC) & 90\u00B0 Orthogonal Bitline (BL)" },
+        desc: {
+          kr: "중앙 Si 정션 위에 <strong>다이렉트 컨택(DC)</strong>을 세우고, 그 위로 Y축 매립 워드라인(bWL)과 <strong>90\u00B0 직교하는 X축 방향의 비트라인(BL)</strong>과 측면 스페이서를 패터닝합니다. 3D 뷰를 회전해 bWL(빨강, Y축)과 BL(주황, X축)이 직교 교차하는 배선을 확인해 보세요.",
+          en: "A central <strong>Direct Contact (DC)</strong> rises from the shared Si junction to an <strong>X-running Bitline (BL) strictly orthogonal (90\u00B0) to the Y-running bWLs</strong>, flanked by Low-k/air-gap spacers. Rotate the 3D view to inspect the bWL \u22A5 BL crossing."
+        },
+        draw: {
+          kr: "<ul><li>2D 단면에서는 중앙 Si 정션 위에 주황색 DC + Bitline과 양옆 스페이서를 그립니다.</li><li><strong>'매립 워드라인은 지면을 뚫고 들어가는 방향(Y축), 비트라인은 좌우로 가로지르는 직교 방향(X축)'</strong>임을 꼭 말로 짚어주세요!</li></ul>",
+          en: "<ul><li>In 2D, draw the orange DC + Bitline stack over the center Si junction with sidewall spacers.</li><li>Verbally specify orientation: <strong>bWLs run into the page (Y-axis) while the Bitline runs orthogonally across (X-axis)</strong>!</li></ul>"
+        },
+        sxr: {
+          kr: "비트라인과 인접 컨택 간의 오버레이 및 Air-gap 스페이서 폭이 비트라인 기생 커패시턴스(C_BL)와 센싱 마진을 결정합니다.",
+          en: "Bitline-to-contact overlay and air-gap spacer width determine Bitline capacitance (C_BL) and sensing margin."
+        },
+        chips: ["bWL \u22A5 BL Orthogonal", "Air-Gap Spacer", "DC Overlay"]
+      },
+      {
+        short: { kr: "5. SNC & 랜딩패드(LP)", en: "5. SNC & Landing Pad" },
+        title: { kr: "Step 5: 대칭 스토리지 노드 컨택(SNC) 및 랜딩패드(LP) 형성", en: "Step 5: Symmetric Storage Node Contacts (SNC) & Landing Pads" },
+        desc: {
+          kr: "비트라인 스페이서와 간섭 없이 오프셋된 바깥쪽 양끝 Si 정션 위로 좌우 대칭 <strong>스토리지 노드 컨택(SNC)</strong> 2개를 올리고, 상단에 고종횡비 커패시터가 안착할 금속 <strong>랜딩패드(Landing Pad)</strong>를 형성합니다.",
+          en: "Two symmetric <strong>Storage Node Contacts (SNC)</strong> rise from the outer Si junctions—cleanly offset behind the orthogonal Bitline spacers—and are capped with metal <strong>Landing Pads (LP)</strong> to seat the tall capacitors."
+        },
+        draw: {
+          kr: "<ul><li>중앙 비트라인 좌우 바깥쪽 Si 정션 위로 하늘색 기둥(SNC) 2개를 대칭으로 올리고 꼭대기에 넓은 받침대(Landing Pad)를 그립니다.</li><li>이로써 하부 <strong>1T 접근 트랜지스터 + 직교 배선</strong>이 완성됩니다!</li></ul>",
+          en: "<ul><li>Draw two symmetric light-blue SNC plugs rising from the outer Si junctions flanking the Bitline, topped with Landing Pads.</li><li>This completes the lower <strong>1T access transistor &amp; orthogonal interconnects</strong>!</li></ul>"
+        },
+        sxr: {
+          kr: "SNC 바닥 CD, 비트라인과의 브리지(Short) 절연 마진, 및 랜딩패드 오버레이는 초미세 DRAM의 최대 수율 병목입니다.",
+          en: "SNC bottom CD, BL-to-SNC isolation margin, and landing pad overlay are critical DRAM yield limiters."
+        },
+        chips: ["SNC Bottom CD", "SAC Overlay", "Landing Pad CD"]
+      },
+      {
+        short: { kr: "6. HAR 몰드 홀 식각 \u2605", en: "6. HAR Cap Mold Etch \u2605" },
+        title: { kr: "Step 6: 초고종횡비(HAR > 40:1) 닫힌 몰드 산화막 및 홀 식각 \u2605", en: "Step 6: Ultra-HAR (> 40:1) Closed Mold Oxide & Cylinder Hole Etch \u2605" },
+        desc: {
+          kr: "두꺼운 몰드 산화막을 증착한 뒤 양쪽 랜딩패드까지 <strong>종횡비 40:1~60:1 이상의 닫힌 원통형 홀 2개</strong>를 대칭으로 식각합니다. 기본 3D 뷰에서는 사방이 닫힌 몰드 홀이 보이고, <strong>Cutaway</strong>를 켜면 전면 벽이 열려 홀 식각 깊이가 한눈에 보입니다.",
+          en: "A thick mold oxide stack is etched with <strong>two symmetric closed HAR (>40:1–60:1) holes</strong> down to the Landing Pads. Toggle <strong>Cutaway</strong> to open the front mold wall and watch the holes etch downward."
+        },
+        draw: {
+          kr: "<ul><li>랜딩패드 위로 높은 회색 몰드 산화막을 올리고, 좌우 랜딩패드 위로 <strong>길고 좁은 굴뚝 같은 홀 2개</strong>를 대칭으로 뚫어 그립니다.</li><li><strong>Bowing, Tilt, Bottom Not-Open</strong> 3대 HAR 식각 결함을 함께 표시합니다.</li></ul>",
+          en: "<ul><li>Draw a tall gray mold oxide block above the Landing Pads with <strong>two symmetric narrow chimney-like holes</strong> reaching each pad.</li><li>Mark the 3 key HAR etch defects: <strong>Bowing, Tilt, and Bottom Not-Open</strong>!</li></ul>"
+        },
+        sxr: {
+          kr: "<strong>SXR의 핵심 메모리 응용처.</strong> 종횡비 50:1 홀의 하단 미식각(Not-Open), 중간층 보잉(Bowing), 홀 기울기(Tilt)를 비파괴로 전 깊이 프로파일링합니다.",
+          en: "<strong>Key SXR memory application.</strong> Optical OCD/SEM cannot see the bottom of 50:1 HAR holes; SXR resolves full-depth bowing, tilt, and bottom CD non-destructively."
+        },
+        chips: ["HAR > 40:1 Etch", "Hole Bowing & Tilt", "Bottom Not-Open"]
+      },
+      {
+        short: { kr: "7. 대칭 TiN & ZAZ 증착", en: "7. Symmetric TiN / ZAZ" },
+        title: { kr: "Step 7: 좌우 대칭 하부전극(TiN) 및 초박막 High-k(ZAZ) 쉘 형성", en: "Step 7: Symmetric Bottom Electrodes (TiN) & Ultrathin ZAZ High-k Shell" },
+        desc: {
+          kr: "홀 내부에 ALD로 좌우 대칭 <strong>TiN 하부전극 실린더</strong> 2개를 증착하고 몰드를 제거한 뒤, 그 겉면을 <strong>ZAZ(ZrO\u2082/Al\u2082O\u2083/ZrO\u2082, ~5 nm) 초박막 High-k 유전체</strong>와 상부전극 쉘로 빈틈없이 감쌉니다. 기본 뷰와 Cutaway 모두 <strong>완벽한 좌우 대칭</strong>으로 렌더링됩니다.",
+          en: "ALD deposits two identical <strong>TiN bottom electrode cylinders</strong>; after mold strip, both are conformally wrapped in an ultrathin <strong>ZAZ (ZrO\u2082/Al\u2082O\u2083/ZrO\u2082, ~5 nm) High-k dielectric</strong> shell. Both full and cutaway views maintain strict left-right symmetry."
+        },
+        draw: {
+          kr: "<ul><li>좌우 랜딩패드 위에 우뚝 솟은 <strong>초록색 TiN 실린더 2개</strong>를 대칭으로 그립니다.</li><li>두 실린더 겉면을 얇은 <strong>보라색 ZAZ High-k 쉘</strong>이 사방에서 동일하게 감싸도록 그립니다.</li></ul>",
+          en: "<ul><li>Draw two symmetric tall <strong>green TiN bottom electrodes</strong> standing squarely on the Landing Pads.</li><li>Wrap both cylinders identically in a thin <strong>purple ZAZ High-k dielectric shell</strong>.</li></ul>"
+        },
+        sxr: {
+          kr: "고종횡비 실린더 쓰러짐(Leaning/Collapse) 검출과, Zr/Al/O 흡수단을 이용한 초박막 ZAZ 상·하단 두께 균일도 분리에 SXR이 탁월합니다.",
+          en: "SXR detects capacitor pillar leaning/collapse and leverages Zr/Al/O absorption edges to measure ultrathin ZAZ thickness uniformity top-to-bottom."
+        },
+        chips: ["ZAZ Thickness (~5 nm)", "Pillar Leaning", "Top-to-Bottom Step Coverage"]
+      },
+      {
+        short: { kr: "8. 1T-1C 완성 (vs 4F\u00B2)", en: "8. Complete 1T-1C Cell" },
+        title: { kr: "Step 8: 6F\u00B2 1T-1C CMOS DRAM 완성 & 차세대 4F\u00B2 VCT 로드맵", en: "Step 8: Complete 6F\u00B2 1T-1C CMOS DRAM & Roadmap to 4F\u00B2 VCT" },
+        desc: {
+          kr: "두 커패시터 상단 ZAZ 쉘 위로 공통 <strong>상부 플레이트 전극(Common Top Plate, V_plate)</strong>을 연결해 <strong>1T(매립 WL BCAT) + 1C(HAR MIM 커패시터)</strong> CMOS DRAM 셀을 완성합니다. 10 nm 이하 스케일링에서는 수직 채널 기반의 <strong>4F\u00B2 VCT</strong> 및 <strong>3D DRAM</strong>으로 진화합니다.",
+          en: "A <strong>Common Top Plate Electrode (V_plate)</strong> bridges cleanly atop both ZAZ capacitor shells, completing the <strong>1T (Buried WL BCAT) + 1C (HAR MIM Cap)</strong> cell. Sub-10 nm roadmaps evolve toward vertical <strong>4F\u00B2 VCT</strong> and <strong>3D DRAM</strong>."
+        },
+        draw: {
+          kr: "<ul><li>정리: <strong>매립 WL(Y축) \u2192 직교 Bitline(X축) \u2192 중앙 DC \u2192 Si 채널 \u2192 외곽 SNC \u2192 상부 HAR 커패시터</strong>로 이어지는 전류 경로입니다.</li><li>다음 세대 로드맵: <strong>'6F\u00B2 BCAT \u2192 4F\u00B2 VCT'</strong> 전환.</li></ul>",
+          en: "<ul><li>Summary: the current path runs <strong>Buried WL (Y) \u2192 Orthogonal BL (X) \u2192 DC \u2192 Si channel \u2192 SNC \u2192 HAR Cap \u2192 V_plate</strong>.</li><li>Next-generation roadmap: <strong>6F\u00B2 BCAT to vertical 4F\u00B2 VCT</strong>.</li></ul>"
+        },
+        sxr: {
+          kr: "6F\u00B2 BCAT의 HAR 커패시터·매립 WL은 물론, 차세대 4F\u00B2 VCT의 수직 필러 보잉과 매립 비트라인까지 SXR 계측 플랫폼의 핵심 성장 시장입니다.",
+          en: "From 6F\u00B2 BCAT HAR capacitors to next-gen 4F\u00B2 VCT vertical pillar bowing and buried bitlines, DRAM is a premier metrology growth market for SXR."
+        },
+        chips: ["1T-1C Signal Path", "6F\u00B2 BCAT \u2192 4F\u00B2 VCT", "3D DRAM Roadmap"]
+      }
+    ]
+  }
+};
+
+// ============================================================================
+// Application State
+// ============================================================================
+const appState = {
+  dev: "gaa",
+  step: 0,
+  lang: "kr",
+  cutaway: false,     // Explicit symmetric Cutaway toggle (Default OFF = 100% Full Symmetric)
+  labelsHidden: false,
+  playing: false,
+  speed: 1.0,
+  progress: 1.0,
+  lastTime: 0,
+  playHoldTimer: 0,
+  cam: {
+    yaw: -32,
+    pitch: 24,
+    autoSpin: false
+  }
+};
+
+// ============================================================================
+// 3D Polygon Projection & Exact View-Vector Culling Engine
+// ============================================================================
+function project3D(x, y, z, ox, oy) {
+  const yaw = (appState.cam.yaw * Math.PI) / 180.0;
+  const pitch = (appState.cam.pitch * Math.PI) / 180.0;
+  const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+  const rx = x * cosY - y * sinY;
+  const ry = x * sinY + y * cosY;
+  const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+  return {
+    sx: ox + rx,
+    sy: oy + ry * sinP - z * cosP,
+    depth: ry * cosP + z * sinP
+  };
+}
+
+class Scene3D {
+  constructor(ox, oy) {
+    this.ox = ox;
+    this.oy = oy;
+    this.faces = [];
+    const yaw = (appState.cam.yaw * Math.PI) / 180.0;
+    const pitch = (appState.cam.pitch * Math.PI) / 180.0;
+    this.vx = Math.sin(yaw) * Math.cos(pitch);
+    this.vy = Math.cos(yaw) * Math.cos(pitch);
+    this.vz = Math.sin(pitch);
+  }
+
+  addBox(x0, x1, y0, y1, z0, z1, col, alpha = 1.0) {
+    if (z1 - z0 < 0.25 || x1 - x0 < 0.25 || y1 - y0 < 0.25) return;
+    this.addTaperedBox((x0 + x1) / 2, x1 - x0, x1 - x0, y0, y1, z0, z1, col, alpha);
+  }
+
+  addTaperedBox(cx, wBot, wTop, y0, y1, z0, z1, col, alpha = 1.0) {
+    if (z1 - z0 < 0.25 || y1 - y0 < 0.25) return;
+    const x0b = cx - wBot / 2, x1b = cx + wBot / 2;
+    const x0t = cx - wTop / 2, x1t = cx + wTop / 2;
+
+    const v000 = project3D(x0b, y0, z0, this.ox, this.oy);
+    const v100 = project3D(x1b, y0, z0, this.ox, this.oy);
+    const v110 = project3D(x1b, y1, z0, this.ox, this.oy);
+    const v010 = project3D(x0b, y1, z0, this.ox, this.oy);
+
+    const v001 = project3D(x0t, y0, z1, this.ox, this.oy);
+    const v101 = project3D(x1t, y0, z1, this.ox, this.oy);
+    const v111 = project3D(x1t, y1, z1, this.ox, this.oy);
+    const v011 = project3D(x0t, y1, z1, this.ox, this.oy);
+
+    const stroke = col.stroke || "rgba(9, 14, 26, 0.55)";
+    const quads = [
+      { verts: [v010, v110, v111, v011], fill: col.front, nx: 0, ny: 1, nz: 0 },
+      { verts: [v100, v000, v001, v101], fill: col.front, nx: 0, ny: -1, nz: 0 },
+      { verts: [v110, v100, v101, v111], fill: col.side,  nx: 1, ny: 0, nz: 0 },
+      { verts: [v000, v010, v011, v001], fill: col.side,  nx: -1, ny: 0, nz: 0 },
+      { verts: [v001, v101, v111, v011], fill: col.top,   nx: 0, ny: 0, nz: 1 },
+      { verts: [v010, v110, v100, v000], fill: col.side,  nx: 0, ny: 0, nz: -1 }
+    ];
+
+    for (let i = 0; i < quads.length; i++) {
+      const q = quads[i];
+      const dot = q.nx * this.vx + q.ny * this.vy + q.nz * this.vz;
+      if (dot <= -0.02) continue;
+      const [a, b, c, d] = q.verts;
+      this.faces.push({
+        verts: q.verts,
+        fill: q.fill,
+        stroke,
+        alpha,
+        depth: (a.depth + b.depth + c.depth + d.depth) * 0.25
+      });
+    }
+  }
+
+  render(ctx) {
+    this.faces.sort((a, b) => a.depth - b.depth);
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i < this.faces.length; i++) {
+      const f = this.faces[i];
+      ctx.save();
+      ctx.globalAlpha = f.alpha;
+      ctx.fillStyle = f.fill;
+      ctx.strokeStyle = f.stroke;
+      ctx.beginPath();
+      ctx.moveTo(f.verts[0].sx, f.verts[0].sy);
+      ctx.lineTo(f.verts[1].sx, f.verts[1].sy);
+      ctx.lineTo(f.verts[2].sx, f.verts[2].sy);
+      ctx.lineTo(f.verts[3].sx, f.verts[3].sy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+const MAT = {
+  sub:    { top: "#475569", front: "#334155", side: "#1e293b" },
+  si:     { top: "#7dd3fc", front: "#38bdf8", side: "#0284c7" },
+  sige:   { top: "#fdba74", front: "#f97316", side: "#c2410c" },
+  sti:    { top: "#94a3b8", front: "#64748b", side: "#475569" },
+  dummy:  { top: "#cbd5e1", front: "#94a3b8", side: "#64748b" },
+  spacer: { top: "#fde047", front: "#eab308", side: "#a16207" },
+  epi:    { top: "#6ee7b7", front: "#10b981", side: "#047857" },
+  hkmg:   { top: "#d8b4fe", front: "#a855f7", side: "#7e22ce" },
+  bwl:    { top: "#fda4af", front: "#f43f5e", side: "#be123c" },
+  bl:     { top: "#fcd34d", front: "#f59e0b", side: "#b45309" },
+  snc:    { top: "#7dd3fc", front: "#0ea5e9", side: "#0369a1" },
+  tin:    { top: "#6ee7b7", front: "#10b981", side: "#059669" },
+  zaz:    { top: "#e9d5ff", front: "#c084fc", side: "#9333ea" },
+  plate:  { top: "#d8b4fe", front: "#a855f7", side: "#7e22ce" }
+};
+
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+}
+
+// ============================================================================
+// 3D Process Renderers (100% Disjoint Blocks + Symmetric Full / Cutaway Modes)
+// ============================================================================
+function draw3DCanvas() {
+  const canvas = document.getElementById("canvas3D");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const g = ctx.createRadialGradient(W * 0.5, H * 0.45, 25, W * 0.5, H * 0.5, W * 0.72);
+  g.addColorStop(0, "#121d35");
+  g.addColorStop(1, "#060b16");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  const p = easeOutCubic(appState.progress);
+  const st = appState.step;
+  const cut = appState.cutaway;
+
+  if (appState.dev === "gaa") renderGAA3D(ctx, W, H, st, p, cut);
+  else if (appState.dev === "finfet") renderFinFET3D(ctx, W, H, st, p, cut);
+  else if (appState.dev === "dram") renderDRAM3D(ctx, W, H, st, p, cut);
+
+  drawOverlayStatus(ctx, W, H, st, p, cut);
+}
+
+function renderGAA3D(ctx, W, H, st, p, cut) {
+  const ox = W * 0.50, oy = H * 0.67;
+  const scene = new Scene3D(ox, oy);
+
+  // 1. Bulk Si substrate base (z: -22..0)
+  scene.addBox(-118, 118, -74, 74, -22, 0, MAT.sub);
+
+  // Fin half-width along Y: Step 0 blanket (68) -> Step 1+ etched fin (24)
+  let yHalf = 68;
+  let stiH = 0;
+  if (st === 1) {
+    yHalf = 68 - 44 * p;
+    stiH = 14 * Math.max(0, (p - 0.35) / 0.65);
+  } else if (st >= 2) {
+    yHalf = 24;
+    stiH = 14;
+  }
+
+  // 2. Sub-fin Si pedestal (z: 0..14, y: -yHalf..yHalf) & Disjoint STI flanks (z: 0..stiH)
+  scene.addBox(-112, 112, -yHalf, yHalf, 0, 14, MAT.sub);
+  if (stiH > 0.3) {
+    scene.addBox(-118, 118, -74, -yHalf, 0, stiH, MAT.sti);
+    scene.addBox(-118, 118, yHalf, 74, 0, stiH, MAT.sti);
+  }
+
+  // 3. Superlattice Stack cleanly ABOVE sub-fin / STI (z: 14..86, 3 pairs of 12px each)
+  const stackLayers = [
+    { z0: 14, z1: 26, type: "sige" },
+    { z0: 26, z1: 38, type: "si" },
+    { z0: 38, z1: 50, type: "sige" },
+    { z0: 50, z1: 62, type: "si" },
+    { z0: 62, z1: 74, type: "sige" },
+    { z0: 74, z1: 86, type: "si" }
+  ];
+
+  const sdEtchFrac = st < 3 ? 0 : (st === 3 ? p : 1);
+  const isIndent = st < 4 ? 0 : (st === 4 ? 12 * p : 12);
+  const sigeRemainFrac = st < 6 ? 1 : (st === 6 ? (1 - p) : 0);
+
+  stackLayers.forEach(lay => {
+    let zTopDraw = lay.z1;
+    if (st === 0) {
+      const growZ = 14 + p * 72;
+      if (growZ <= lay.z0) return;
+      zTopDraw = Math.min(lay.z1, growZ);
+    }
+
+    const col = lay.type === "si" ? MAT.si : MAT.sige;
+
+    // Center Channel Region (x: -54..54)
+    if (lay.type === "si") {
+      scene.addBox(-54, 54, -yHalf, yHalf, lay.z0, zTopDraw, col);
+    } else {
+      const xLim = 54 - isIndent;
+      if (sigeRemainFrac > 0.03) {
+        const curX = xLim * sigeRemainFrac;
+        scene.addBox(-curX, curX, -yHalf, yHalf, lay.z0, zTopDraw, col);
+      }
+      // Symmetric Inner Spacers on BOTH left (-54..-42) & right (42..54)
+      if (st >= 4 && isIndent > 0.5) {
+        const fillP = st === 4 ? Math.max(0, (p - 0.35) / 0.65) : 1.0;
+        if (fillP > 0.05) {
+          const spW = isIndent * fillP;
+          scene.addBox(-54, -54 + spW, -yHalf, yHalf, lay.z0, lay.z1, MAT.spacer);
+          scene.addBox(54 - spW, 54, -yHalf, yHalf, lay.z0, lay.z1, MAT.spacer);
+        }
+      }
+    }
+
+    // Outer S/D Regions (before Step 3 cavity etch completes)
+    if (sdEtchFrac < 0.98) {
+      const remainZ = 14 + 72 * (1 - sdEtchFrac);
+      if (remainZ > lay.z0) {
+        const zSdTop = Math.min(zTopDraw, remainZ);
+        scene.addBox(-112, -54, -yHalf, yHalf, lay.z0, zSdTop, col);
+        scene.addBox(54, 112, -yHalf, yHalf, lay.z0, zSdTop, col);
+      }
+    }
+  });
+
+  // 4. Outer SiN Spacers (x: -54..-42 and 42..54, z: 86..126) & Disjoint Dummy Gate (Step 2..6)
+  if (st >= 2) {
+    const gateGrow = st === 2 ? p : 1;
+    const spH = 40 * gateGrow;
+    const spYMax = cut ? 0 : yHalf;
+    // Left & Right Outer Spacers (strictly symmetric!)
+    scene.addBox(-54, -42, -yHalf, spYMax, 86, 86 + spH, MAT.spacer);
+    scene.addBox(42, 54, -yHalf, spYMax, 86, 86 + spH, MAT.spacer);
+
+    // Dummy Poly Gate: disjoint Back wall, Top cap, and Front wall (front wall hidden in Cutaway)
+    if (st < 6 || (st === 6 && p < 0.6)) {
+      const pullLift = st === 6 ? (p / 0.6) * 52 : 0;
+      const alpha = st === 6 ? Math.max(0, 1 - p / 0.6) : 1.0;
+      const gTop = 86 + spH;
+      // Back wall (y: -yHalf-12..-yHalf, z: 14..gTop)
+      scene.addBox(-42, 42, -yHalf - 12, -yHalf, 14 + pullLift, gTop + pullLift, MAT.dummy, alpha);
+      // Top cap (y: -yHalf..yHalf, z: 86..gTop)
+      scene.addBox(-42, 42, -yHalf, yHalf, 86 + pullLift, gTop + pullLift, MAT.dummy, alpha);
+      // Front wall (y: yHalf..yHalf+12, z: 14..gTop) -> semi-transparent in Full mode, omitted in Cutaway!
+      if (!cut) {
+        scene.addBox(-42, 42, yHalf, yHalf + 12, 14 + pullLift, gTop + pullLift, MAT.dummy, alpha * 0.45);
+      }
+    }
+  }
+
+  // 5. Symmetric S/D Epitaxy (Step 5+) & ILD0 Oxide (Step 6+)
+  // Both left and right S/D & ILD0 obey the exact same Y range (full in Full mode, front-cut in Cutaway!)
+  if (st >= 5) {
+    const epiTop = 14 + (st === 5 ? p : 1) * 76;
+    const sdYMax = cut ? 0 : yHalf + 2;
+    scene.addBox(-112, -54, -yHalf - 2, sdYMax, 14, epiTop, MAT.epi);
+    scene.addBox(54, 112, -yHalf - 2, sdYMax, 14, epiTop, MAT.epi);
+  }
+  if (st >= 6) {
+    const ildH = (st === 6 ? Math.min(1, p * 1.6) : 1) * 36;
+    const ildYMax = cut ? 0 : yHalf + 2;
+    scene.addBox(-112, -54, -yHalf - 2, ildYMax, 90, 90 + ildH, MAT.sti, 0.48);
+    scene.addBox(54, 112, -yHalf - 2, ildYMax, 90, 90 + ildH, MAT.sti, 0.48);
+  }
+
+  // 6. Step 7: Disjoint 360° ALD HKMG Wrap (Zero Overlapping Sub-Blocks!)
+  if (st === 7) {
+    const fillZ = 14 + 112 * p; // Bottom-up fill from z=14 to z=126
+    // (a) 3 Inter-sheet gaps inside channel (x: -42..42, y: -yHalf..yHalf)
+    [14, 38, 62].forEach(z0 => {
+      if (fillZ > z0) {
+        scene.addBox(-42, 42, -yHalf, yHalf, z0, Math.min(z0 + 12, fillZ), MAT.hkmg, 0.96);
+      }
+    });
+    // (b) Top gate cap cleanly above top Si sheet (z: 86..126, y: -yHalf..yHalf)
+    if (fillZ > 86) {
+      scene.addBox(-42, 42, -yHalf, yHalf, 86, fillZ, MAT.hkmg, 0.96);
+    }
+    // (c) Disjoint Back gate wall (y: -yHalf-12..-yHalf, z: 14..fillZ)
+    scene.addBox(-42, 42, -yHalf - 12, -yHalf, 14, fillZ, MAT.hkmg, 0.96);
+    // (d) Disjoint Front gate wall (y: yHalf..yHalf+12, z: 14..fillZ) -> translucent in Full, removed in Cutaway!
+    if (!cut) {
+      scene.addBox(-42, 42, yHalf, yHalf + 12, 14, fillZ, MAT.hkmg, 0.42);
+    }
+  }
+
+  scene.render(ctx);
+}
+
+// Helper: Disjoint Tri-Gate straddling structure over two fins (y: -41..-27 and 27..41)
+function addDisjointTriGate(scene, x0, x1, yMin, yMax, zBase, zFinTop, zGateTop, col, alpha, cut) {
+  if (zGateTop <= zBase + 0.3) return;
+  // Back pillar (behind back fin)
+  scene.addBox(x0, x1, yMin, -41, zBase, zGateTop, col, alpha);
+  // Center pillar (between the two fins)
+  scene.addBox(x0, x1, -27, 27, zBase, zGateTop, col, alpha);
+  // Over back fin cap (only above fin top)
+  if (zGateTop > zFinTop + 0.3) {
+    scene.addBox(x0, x1, -41, -27, zFinTop, zGateTop, col, alpha);
+  }
+  // Over front fin cap & front pillar: shown in Full Symmetric mode, peeled back in Cutaway!
+  if (!cut) {
+    if (zGateTop > zFinTop + 0.3) {
+      scene.addBox(x0, x1, 27, 41, zFinTop, zGateTop, col, alpha);
+    }
+    scene.addBox(x0, x1, 41, yMax, zBase, zGateTop, col, alpha * 0.55);
+  }
+}
+
+function renderFinFET3D(ctx, W, H, st, p, cut) {
+  const ox = W * 0.50, oy = H * 0.67;
+  const scene = new Scene3D(ox, oy);
+
+  // 1. Bulk Si substrate
+  scene.addBox(-118, 118, -78, 78, -22, 0, MAT.sub);
+
+  const finCenters = [-34, 34];
+  const finH = 74;
+  const stiFinal = 34;
+
+  if (st === 0) {
+    // Bulk Si block + 2 symmetric SADP hardmask lines
+    scene.addBox(-110, 110, -72, 72, 0, finH, MAT.si);
+    const mh = 12 * p;
+    finCenters.forEach(cy => {
+      scene.addBox(-110, 110, cy - 7, cy + 7, finH, finH + mh, MAT.spacer);
+    });
+  } else {
+    // Step 1: Etching trenches downward around the two fins
+    const trenchZ = st === 1 ? finH * (1 - p) : 0;
+    if (trenchZ > 0.5) {
+      scene.addBox(-110, 110, -72, -43, 0, trenchZ, MAT.si);
+      scene.addBox(-110, 110, -25, 25, 0, trenchZ, MAT.si);
+      scene.addBox(-110, 110, 43, 72, 0, trenchZ, MAT.si);
+    }
+
+    // Two Symmetric Stepped-Taper Si Fins (Lower fin width 18: cy±9 in z=0..34; Upper active fin width 14: cy±7 in z=34..74)
+    // Completely disjoint from STI & Tri-Gate blocks!
+    const sdTop = st < 4 ? finH : (st === 4 ? finH - 22 * Math.min(1, p * 2) : finH - 22);
+    finCenters.forEach(cy => {
+      // Lower buried fin (full X: -110..110, z: 0..34)
+      scene.addBox(-110, 110, cy - 9, cy + 9, 0, stiFinal, MAT.si);
+      // Upper active channel fin under gate & spacers (x: -44..44, z: 34..74)
+      scene.addBox(-44, 44, cy - 7, cy + 7, stiFinal, finH, MAT.si);
+      // Outer S/D fin sections (x: -110..-44 and 44..110, z: 34..sdTop)
+      if (sdTop > stiFinal + 0.3) {
+        scene.addBox(-110, -44, cy - 7, cy + 7, stiFinal, sdTop, MAT.si);
+        scene.addBox(44, 110, cy - 7, cy + 7, stiFinal, sdTop, MAT.si);
+      }
+      // Hardmask remains during Step 1 etch, removed in Step 2
+      if (st === 1) {
+        scene.addBox(-110, 110, cy - 7, cy + 7, finH, finH + 10, MAT.spacer);
+      }
+    });
+  }
+
+  // Step 2+: Disjoint STI Oxide Fill & Fin Reveal Recess
+  if (st >= 2) {
+    let stiH = stiFinal;
+    if (st === 2) {
+      stiH = p < 0.45 ? (p / 0.45) * 70 : 70 - ((p - 0.45) / 0.55) * (70 - stiFinal);
+    }
+    scene.addBox(-114, 114, -76, -43, 0, stiH, MAT.sti);
+    scene.addBox(-114, 114, -25, 25, 0, stiH, MAT.sti);
+    scene.addBox(-114, 114, 43, 76, 0, stiH, MAT.sti);
+  }
+
+  // Step 3+: Disjoint Outer Spacers & Dummy Poly Gate straddling BOTH fins!
+  if (st >= 3) {
+    const gTop = stiFinal + (st === 3 ? p : 1) * 68;
+    // Left & Right Outer Spacers (x: -44..-36 and 36..44)
+    addDisjointTriGate(scene, -44, -36, -68, 68, stiFinal, finH, gTop, MAT.spacer, 0.95, cut);
+    addDisjointTriGate(scene, 36, 44, -68, 68, stiFinal, finH, gTop, MAT.spacer, 0.95, cut);
+
+    // Dummy Poly Gate (Step 3..4, pulled up in Step 5)
+    if (st < 5 || (st === 5 && p < 0.65)) {
+      const lift = st === 5 ? (p / 0.65) * 56 : 0;
+      const alpha = st === 5 ? Math.max(0, 1 - p / 0.65) : 1.0;
+      addDisjointTriGate(scene, -36, 36, -68, 68, stiFinal + lift, finH + lift, gTop + lift, MAT.dummy, alpha, cut);
+    }
+  }
+
+  // Step 4+: Symmetric Raised Diamond-Shaped S/D Epitaxy on BOTH left and right ends
+  if (st >= 4) {
+    const epiGrow = st === 4 ? Math.max(0, (p - 0.35) / 0.65) : 1.0;
+    if (epiGrow > 0.04) {
+      const eh = 34 * epiGrow;
+      const sdBase = finH - 22; // exact top of recessed S/D fin (z = 52)
+      finCenters.forEach(cy => {
+        // Left & Right Raised S/D (disjoint from spacers x=±44 and sitting cleanly on z=52!)
+        scene.addBox(-104, -46, cy - 15, cy + 15, sdBase, sdBase + eh * 0.55, MAT.epi);
+        scene.addBox(-100, -50, cy - 10, cy + 10, sdBase + eh * 0.55, sdBase + eh, MAT.epi);
+        scene.addBox(46, 104, cy - 15, cy + 15, sdBase, sdBase + eh * 0.55, MAT.epi);
+        scene.addBox(50, 100, cy - 10, cy + 10, sdBase + eh * 0.55, sdBase + eh, MAT.epi);
+      });
+    }
+  }
+
+  // Step 5+: Symmetric Translucent ILD0 over S/D (peeled away on front fin when Cutaway is ON)
+  if (st >= 5) {
+    const ildH = (st === 5 ? Math.min(1, p * 1.5) : 1) * 16;
+    const ildYMax = cut ? 10 : 68;
+    // Cap cleanly above Raised S/D (z = 86..102)
+    scene.addBox(-110, -44, -68, ildYMax, 86, 86 + ildH, MAT.sti, 0.42);
+    scene.addBox(44, 110, -68, ildYMax, 86, 86 + ildH, MAT.sti, 0.42);
+  }
+
+  // Step 6: Disjoint 3-Sided (Tri-Gate) HKMG Fill Bottom-Up!
+  if (st === 6) {
+    const gTop = stiFinal + 68 * p;
+    addDisjointTriGate(scene, -36, 36, -68, 68, stiFinal, finH, gTop, MAT.hkmg, 0.96, cut);
+  }
+
+  scene.render(ctx);
+}
+
+function renderDRAM3D(ctx, W, H, st, p, cut) {
+  const ox = W * 0.50, oy = H * 0.79;
+  const scene = new Scene3D(ox, oy);
+
+  // 1. Deep Bulk Si Substrate Base (z: -16..0)
+  scene.addBox(-122, 122, -64, 64, -16, 0, MAT.sub);
+
+  // 2. Symmetric Deep STI Flanks (x: -122..-98 and 98..122, z: 0..48)
+  const stiH = (st === 0 ? p : 1) * 48;
+  scene.addBox(-122, -98, -64, 64, 0, stiH, MAT.sti);
+  scene.addBox(98, 122, -64, 64, 0, stiH, MAT.sti);
+
+  // 3. Central Si Active Island (x: -98..98, y: -64..64, z: 0..48)
+  // Two Y-running Buried Wordline trenches at x: -56..-34 and 34..56 (z: 14..48)
+  const bwlEtch = st < 1 ? 0 : (st === 1 ? p : 1);
+  const unetchedTop = 48 - 34 * bwlEtch;
+
+  // Solid Si beneath trenches (z: 0..14)
+  scene.addBox(-98, 98, -64, 64, 0, 14, MAT.sub);
+  // Three disjoint Si pillars (z: 14..48): Left SNC (-98..-56), Center BL (-34..34), Right SNC (56..98)
+  scene.addBox(-98, -56, -64, 64, 14, 48, MAT.sub);
+  scene.addBox(-34, 34, -64, 64, 14, 48, MAT.sub);
+  scene.addBox(56, 98, -64, 64, 14, 48, MAT.sub);
+
+  // Unetched Si inside bWL trench slots during Step 0..1
+  if (unetchedTop > 14.4) {
+    scene.addBox(-56, -34, -64, 64, 14, unetchedTop, MAT.sub);
+    scene.addBox(34, 56, -64, 64, 14, unetchedTop, MAT.sub);
+  }
+
+  // Step 2+: Buried Wordlines (Y-axis: y=-64..64, z: 14..36) + Flush SiN Capping (z: 36..48)
+  if (st >= 2) {
+    const wlFill = st === 2 ? Math.min(1, p * 1.6) : 1;
+    const capFill = st === 2 ? Math.max(0, (p - 0.55) / 0.45) : 1;
+    [[-56, -34], [34, 56]].forEach(([x0, x1]) => {
+      scene.addBox(x0, x1, -64, 64, 14, 14 + 22 * wlFill, MAT.bwl);
+      if (capFill > 0.05) {
+        scene.addBox(x0, x1, -64, 64, 36, 36 + 12 * capFill, MAT.spacer);
+      }
+    });
+  }
+
+  // Step 3+: Central Direct Contact (DC) + 90° ORTHOGONAL Bitline (X-axis: x=-120..120, y=-10..10)!
+  if (st >= 3) {
+    const blP = st === 3 ? p : 1;
+    const dcH = Math.min(1, blP * 2.0) * 14; // z: 48..62
+    scene.addBox(-12, 12, -10, 10, 48, 48 + dcH, MAT.bl);
+    if (blP > 0.35) {
+      const lineP = (blP - 0.35) / 0.65;
+      const bh = 20 * lineP; // z: 62..82
+      // X-running Orthogonal Bitline crossing 90° over BOTH Y-running bWLs!
+      scene.addBox(-120, 120, -10, 10, 62, 62 + bh, MAT.bl);
+      // Disjoint Sidewall Spacers along front & back of Bitline (y: -14..-10 and 10..14)
+      scene.addBox(-120, 120, -14, -10, 62, 62 + bh, MAT.spacer);
+      scene.addBox(-120, 120, 10, 14, 62, 62 + bh, MAT.spacer);
+    }
+  }
+
+  // Step 4+: Symmetric Outer Storage Node Contacts (SNC) & Landing Pads (offset cleanly behind BL: y=-50..-18!)
+  if (st >= 4) {
+    const sncP = st === 4 ? p : 1;
+    const sh = Math.min(1, sncP * 1.4) * 36; // z: 48..84
+    [-76, 76].forEach(sx => {
+      scene.addBox(sx - 12, sx + 12, -46, -22, 48, 48 + sh, MAT.snc);
+      if (sncP > 0.65) {
+        const lpH = ((sncP - 0.65) / 0.35) * 8; // z: 84..92
+        scene.addBox(sx - 18, sx + 18, -50, -18, 84, 84 + lpH, MAT.snc);
+      }
+    });
+  }
+
+  // Step 5: Closed 4-Wall HAR Mold Oxide (z: 92..188, y: -58..-10) with Disjoint Symmetric Holes!
+  if (st === 5) {
+    const moldZ0 = 92, moldZ1 = 188;
+    // Left, Center, Right walls (disjoint from hole X-spans -92..-60 and 60..92)
+    scene.addBox(-116, -92, -58, -10, moldZ0, moldZ1, MAT.sti, 0.45);
+    scene.addBox(-60, 60, -58, -10, moldZ0, moldZ1, MAT.sti, 0.45);
+    scene.addBox(92, 116, -58, -10, moldZ0, moldZ1, MAT.sti, 0.45);
+    // Back walls behind each hole (y: -58..-50)
+    scene.addBox(-92, -60, -58, -50, moldZ0, moldZ1, MAT.sti, 0.45);
+    scene.addBox(60, 92, -58, -50, moldZ0, moldZ1, MAT.sti, 0.45);
+    // Front walls closing each hole (y: -18..-10) -> closed in Full mode, open in Cutaway!
+    if (!cut) {
+      scene.addBox(-92, -60, -18, -10, moldZ0, moldZ1, MAT.sti, 0.40);
+      scene.addBox(60, 92, -18, -10, moldZ0, moldZ1, MAT.sti, 0.40);
+    }
+    // Unetched mold plugs shrinking top-down inside both symmetric holes
+    const unetchedH = (moldZ1 - moldZ0) * (1 - p);
+    if (unetchedH > 1.0) {
+      scene.addBox(-92, -60, -50, -18, moldZ0, moldZ0 + unetchedH, MAT.sti, 0.72);
+      scene.addBox(60, 92, -50, -18, moldZ0, moldZ0 + unetchedH, MAT.sti, 0.72);
+    }
+  }
+
+  // Step 6 & 7: 100% Symmetric TiN Bottom Electrodes + Disjoint ZAZ Shells + Exact-Fit Top Plate!
+  if (st >= 6) {
+    const capZ0 = 92, capH = 96; // TiN spans exact z: 92..188
+    const tinP = st === 6 ? Math.min(1, p * 1.6) : 1;
+    const zazP = st === 6 ? Math.max(0, (p - 0.45) / 0.55) : 1;
+    const tinTop = capZ0 + capH * tinP;
+
+    // Render BOTH Left (-76) and Right (+76) Capacitors IDENTICALLY!
+    [-76, 76].forEach(cx => {
+      // 1. TiN Bottom Electrode Core (x: cx±14, y: -46..-22, z: 92..188)
+      scene.addBox(cx - 14, cx + 14, -46, -22, capZ0, tinTop, MAT.tin);
+
+      // 2. Disjoint Conformal ZAZ Dielectric + Top Electrode Shell (Zero Intersection with TiN!)
+      if (zazP > 0.04) {
+        const zShellTop = capZ0 + capH * zazP;
+        const shellAlpha = cut ? 0.90 : 0.62;
+        // Left & Right shell walls (x: cx-19..cx-14 and cx+14..cx+19, y: -51..-17)
+        scene.addBox(cx - 19, cx - 14, -51, -17, capZ0, zShellTop, MAT.zaz, shellAlpha);
+        scene.addBox(cx + 14, cx + 19, -51, -17, capZ0, zShellTop, MAT.zaz, shellAlpha);
+        // Back shell wall (x: cx-14..cx+14, y: -51..-46)
+        scene.addBox(cx - 14, cx + 14, -51, -46, capZ0, zShellTop, MAT.zaz, shellAlpha);
+        // Front shell wall (x: cx-14..cx+14, y: -22..-17) -> Symmetrically present in Full, Symmetrically removed in Cutaway!
+        if (!cut) {
+          scene.addBox(cx - 14, cx + 14, -22, -17, capZ0, zShellTop, MAT.zaz, 0.46);
+        }
+        // Top ZAZ Cap (exact boundary z: 188..194, zero Z-overlap!)
+        if (zazP > 0.85) {
+          const capThick = ((zazP - 0.85) / 0.15) * 6;
+          scene.addBox(cx - 19, cx + 19, -51, -17, 188, 188 + capThick, MAT.zaz, shellAlpha);
+        }
+      }
+    });
+
+    // Step 7: Common Top Plate Bridge resting cleanly at exact z = 194..208 (Zero Z-overlap!)
+    if (st === 7) {
+      const topH = 14 * p;
+      scene.addBox(-104, 104, -54, -14, 194, 194 + topH, MAT.plate, 0.92);
+    }
+  }
+
+  scene.render(ctx);
+}
+
+function drawOverlayStatus(ctx, W, H, st, p, cut) {
+  ctx.save();
+  // Mode badge top-right
+  const modeText = cut ? "CUTAWAY: ON (Symmetric Front Slice)" : "FULL SYMMETRIC VIEW";
+  const badgeCol = cut ? "#c084fc" : "#38bdf8";
+  ctx.font = "bold 10.5px sans-serif";
+  const tw = ctx.measureText(modeText).width + 16;
+  ctx.fillStyle = "rgba(10, 16, 31, 0.82)";
+  ctx.strokeStyle = badgeCol;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(W - tw - 10, 10, tw, 22, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = badgeCol;
+  ctx.textAlign = "right";
+  ctx.fillText(modeText, W - 18, 25);
+
+  // Fabrication progress badge top-left
+  if (p < 0.99) {
+    ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.roundRect(10, 10, 186, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#e0f2fe";
+    ctx.textAlign = "left";
+    ctx.fillText(`Fabricating Step ${st + 1}... (${Math.round(p * 100)}%)`, 18, 26);
+  }
+  ctx.restore();
+}
+
+// ============================================================================
+// 2D Cross-Section Renderer (Synchronized Animations!)
+// ============================================================================
+function draw2DCanvas() {
+  const canvas = document.getElementById("canvas2D");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+
+  ctx.fillStyle = "#080f1e";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < W; gx += 24) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+  }
+  for (let gy = 0; gy < H; gy += 24) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+
+  const p = easeOutCubic(appState.progress);
+  const st = appState.step;
+  const showLabels = !appState.labelsHidden;
+
+  if (appState.dev === "gaa") renderGAA2D(ctx, W, H, st, p, showLabels);
+  else if (appState.dev === "finfet") renderFinFET2D(ctx, W, H, st, p, showLabels);
+  else if (appState.dev === "dram") renderDRAM2D(ctx, W, H, st, p, showLabels);
+}
+
+function drawLabel2D(ctx, x, y, text, color = "#f1f5f9", align = "center") {
+  ctx.save();
+  ctx.font = "bold 11px sans-serif";
+  ctx.textAlign = align;
+  ctx.fillStyle = "rgba(6, 11, 22, 0.80)";
+  const tw = ctx.measureText(text).width + 8;
+  const bx = align === "center" ? x - tw / 2 : (align === "left" ? x - 4 : x - tw + 4);
+  ctx.fillRect(bx, y - 11, tw, 15);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function renderGAA2D(ctx, W, H, st, p, showLabels) {
+  const subTop = 348; // Sub-fin / STI top level!
+  const cx = 215;
+
+  // Bulk Si Substrate + Sub-fin base
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(30, subTop, 370, 68);
+  ctx.strokeStyle = "#64748b";
+  ctx.strokeRect(30, subTop, 370, 68);
+  if (showLabels) drawLabel2D(ctx, cx, subTop + 42, "Bulk Si Substrate + Sub-fin", "#cbd5e1");
+
+  // 3 alternating SiGe/Si pairs cleanly ABOVE subTop (total 132px)
+  const layers = [
+    { y0: 0,   h: 22, type: "sige" },
+    { y0: 22,  h: 22, type: "si" },
+    { y0: 44,  h: 22, type: "sige" },
+    { y0: 66,  h: 22, type: "si" },
+    { y0: 88,  h: 22, type: "sige" },
+    { y0: 110, h: 22, type: "si" }
+  ];
+  const totalStackH = 132;
+  const sdEtchFrac = st < 3 ? 0 : (st === 3 ? p : 1);
+  const isIndent = st < 4 ? 0 : (st === 4 ? 22 * p : 22);
+  const sigeRemain = st < 6 ? 1 : (st === 6 ? (1 - p) : 0);
+
+  layers.forEach(lay => {
+    let hDraw = lay.h;
+    if (st === 0) {
+      const growH = p * totalStackH;
+      if (growH <= lay.y0) return;
+      hDraw = Math.min(lay.h, growH - lay.y0);
+    }
+    const topY = subTop - lay.y0 - hDraw;
+    const fillCol = lay.type === "si" ? "#38bdf8" : "#f97316";
+
+    if (lay.type === "si") {
+      ctx.fillStyle = fillCol;
+      ctx.fillRect(cx - 85, topY, 170, hDraw);
+      ctx.strokeStyle = "#0c4a6e";
+      ctx.strokeRect(cx - 85, topY, 170, hDraw);
+    } else {
+      const halfW = 85 - isIndent;
+      if (sigeRemain > 0.03) {
+        ctx.fillStyle = fillCol;
+        const w = halfW * 2 * sigeRemain;
+        ctx.fillRect(cx - w / 2, topY, w, hDraw);
+      }
+      if (st >= 4 && isIndent > 1) {
+        const fp = st === 4 ? Math.max(0, (p - 0.35) / 0.65) : 1;
+        const sw = isIndent * fp;
+        ctx.fillStyle = "#eab308";
+        ctx.fillRect(cx - 85, topY, sw, hDraw);
+        ctx.fillRect(cx + 85 - sw, topY, sw, hDraw);
+        ctx.strokeStyle = "#713f12";
+        ctx.strokeRect(cx - 85, topY, sw, hDraw);
+        ctx.strokeRect(cx + 85 - sw, topY, sw, hDraw);
+      }
+    }
+
+    if (sdEtchFrac < 0.98) {
+      const remH = totalStackH * (1 - sdEtchFrac);
+      if (remH > lay.y0) {
+        const sdH = Math.min(hDraw, remH - lay.y0);
+        const sdTop = subTop - lay.y0 - sdH;
+        ctx.fillStyle = fillCol;
+        ctx.fillRect(40, sdTop, cx - 85 - 40, sdH);
+        ctx.fillRect(cx + 85, sdTop, 390 - (cx + 85), sdH);
+      }
+    }
+  });
+
+  // Outer Spacers & Dummy Gate (Step 2+)
+  if (st >= 2) {
+    const gh = (st === 2 ? p : 1) * 74;
+    ctx.fillStyle = "#eab308";
+    ctx.fillRect(cx - 85, subTop - totalStackH - gh, 22, gh);
+    ctx.fillRect(cx + 63, subTop - totalStackH - gh, 22, gh);
+
+    if (st < 6 || (st === 6 && p < 0.6)) {
+      const lift = st === 6 ? (p / 0.6) * 50 : 0;
+      ctx.save();
+      ctx.globalAlpha = st === 6 ? Math.max(0, 1 - p / 0.6) : 1;
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(cx - 63, subTop - totalStackH - gh - lift, 126, gh);
+      ctx.strokeStyle = "#475569";
+      ctx.strokeRect(cx - 63, subTop - totalStackH - gh - lift, 126, gh);
+      if (showLabels) drawLabel2D(ctx, cx, subTop - totalStackH - gh / 2 - lift + 4, "Dummy Poly Gate", "#0f172a");
+      ctx.restore();
+    }
+  }
+
+  // Symmetric S/D Epitaxy (Step 5+)
+  if (st >= 5) {
+    const eh = (st === 5 ? p : 1) * 140;
+    ctx.fillStyle = "#10b981";
+    ctx.fillRect(40, subTop - eh, cx - 85 - 40, eh);
+    ctx.fillRect(cx + 85, subTop - eh, 390 - (cx + 85), eh);
+    ctx.strokeStyle = "#065f46";
+    ctx.strokeRect(40, subTop - eh, cx - 85 - 40, eh);
+    ctx.strokeRect(cx + 85, subTop - eh, 390 - (cx + 85), eh);
+    if (showLabels) {
+      drawLabel2D(ctx, 85, subTop - eh / 2, "Source Epi", "#ecfdf5");
+      drawLabel2D(ctx, 345, subTop - eh / 2, "Drain Epi", "#ecfdf5");
+    }
+  }
+
+  // Symmetric ILD0 Oxide (Step 6+)
+  if (st >= 6) {
+    const ih = (st === 6 ? Math.min(1, p * 1.6) : 1) * 66;
+    ctx.fillStyle = "rgba(100, 116, 139, 0.55)";
+    ctx.fillRect(40, subTop - 140 - ih, cx - 85 - 40, ih);
+    ctx.fillRect(cx + 85, subTop - 140 - ih, 390 - (cx + 85), ih);
+    if (showLabels) {
+      drawLabel2D(ctx, 85, subTop - 140 - ih / 2 + 4, "ILD0", "#f8fafc");
+      drawLabel2D(ctx, 345, subTop - 140 - ih / 2 + 4, "ILD0", "#f8fafc");
+    }
+  }
+
+  // Step 7: Bottom-Up HKMG 360° Fill
+  if (st === 7) {
+    const fillH = p * (totalStackH + 74);
+    ctx.fillStyle = "#a855f7";
+    [0, 44, 88].forEach(y0 => {
+      if (fillH > y0) {
+        const h = Math.min(22, fillH - y0);
+        ctx.fillRect(cx - 63, subTop - y0 - h, 126, h);
+      }
+    });
+    if (fillH > totalStackH) {
+      const gh = fillH - totalStackH;
+      ctx.fillRect(cx - 63, subTop - totalStackH - gh, 126, gh);
+    }
+    if (showLabels && p > 0.7) drawLabel2D(ctx, cx, subTop - totalStackH - 36, "HKMG (Metal Gate)", "#faf5ff");
+  }
+
+  if (showLabels) {
+    drawLabel2D(ctx, cx, 24, "Along-Channel Cross-Section (X-Z)", "#38bdf8");
+    if (st >= 4) drawLabel2D(ctx, cx - 74, subTop - 52, "d_IS", "#facc15");
+    if (st >= 1) drawLabel2D(ctx, cx, subTop - 118, "Si Nanosheets", "#082f49");
+    if (st >= 2) drawLabel2D(ctx, cx + 74, subTop - totalStackH - 82, "Spacer", "#fde047");
+  }
+
+  // --- Right Inset: Synchronized Across-Channel Cut (Y-Z) showing Full 360° Wrap Above STI! ---
+  const ix = 422, iy = 40, iw = 164, ih = 376;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+  ctx.strokeStyle = "#334155";
+  ctx.fillRect(ix, iy, iw, ih);
+  ctx.strokeRect(ix, iy, iw, ih);
+
+  const icx = ix + iw / 2;
+  const iSubTop = iy + ih - 68; // Exact alignment with sub-fin / STI top!
+  // Bulk Si Substrate
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(ix + 10, iSubTop + 22, iw - 20, 36);
+  // Sub-fin Si pedestal (center) & STI flanks (flush with iSubTop — NEVER hides bottom SiGe/HKMG!)
+  const wFinInset = st === 0 ? 124 : (st === 1 ? 124 - 58 * p : 66);
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(icx - wFinInset / 2, iSubTop, wFinInset, 22);
+  if (st >= 1) {
+    const stiInH = st === 1 ? 22 * Math.max(0, (p - 0.35) / 0.65) : 22;
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(ix + 10, iSubTop + 22 - stiInH, (icx - wFinInset / 2) - (ix + 10), stiInH);
+    ctx.fillRect(icx + wFinInset / 2, iSubTop + 22 - stiInH, (ix + iw - 10) - (icx + wFinInset / 2), stiInH);
+  }
+
+  // HKMG or Dummy Gate Wrap in Y-Z Inset (Bottom-Up Fill!)
+  if (st === 7) {
+    const fillH = 186 * p;
+    ctx.fillStyle = "#a855f7";
+    ctx.fillRect(icx - 52, iSubTop - fillH, 104, fillH);
+  } else if (st >= 2 && st < 6) {
+    const gh = (st === 2 ? p : 1) * 182;
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(icx - 50, iSubTop - gh, 100, gh);
+  }
+
+  // 3 Stacked Si/SiGe Layers in Y-Z Inset (Synchronized Step 1 growth + Step 7 release!)
+  layers.forEach(lay => {
+    let hDraw = lay.h;
+    if (st === 0) {
+      const growH = p * totalStackH;
+      if (growH <= lay.y0) return;
+      hDraw = Math.min(lay.h, growH - lay.y0);
+    }
+    if (lay.type === "sige" && st >= 6) {
+      if (st === 6 && sigeRemain > 0.04) {
+        const sw = wFinInset * sigeRemain;
+        ctx.fillStyle = "#f97316";
+        ctx.fillRect(icx - sw / 2, iSubTop - lay.y0 - hDraw, sw, hDraw);
+      }
+      return;
+    }
+    const topY = iSubTop - lay.y0 - hDraw;
+    ctx.fillStyle = lay.type === "si" ? "#38bdf8" : "#f97316";
+    ctx.fillRect(icx - wFinInset / 2, topY, wFinInset, hDraw);
+    ctx.strokeStyle = "#082f49";
+    ctx.strokeRect(icx - wFinInset / 2, topY, wFinInset, hDraw);
+  });
+
+  if (showLabels) {
+    drawLabel2D(ctx, icx, iy + 20, "Across-Fin Cut (Y-Z)", "#facc15");
+    if (st === 7) drawLabel2D(ctx, icx, iSubTop - 196, "360\u00B0 GAA Wrap (All 3)!", "#d8b4fe");
+    else drawLabel2D(ctx, icx, iSubTop + 44, "Sub-fin + STI", "#cbd5e1");
+  }
+}
+
+function renderFinFET2D(ctx, W, H, st, p, showLabels) {
+  const baseY = 365;
+  const f1 = 135, f2 = 275;
+
+  // Bulk Si Substrate
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(25, baseY, 360, 52);
+  if (showLabels) drawLabel2D(ctx, 205, baseY + 30, "Bulk Si Substrate", "#cbd5e1");
+
+  if (st === 0) {
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(35, baseY - 142, 340, 142);
+    const mh = 18 * p;
+    ctx.fillStyle = "#eab308";
+    [f1, f2].forEach(fx => ctx.fillRect(fx - 14, baseY - 142 - mh, 28, mh));
+    if (showLabels) drawLabel2D(ctx, 205, baseY - 168, "SADP Hardmask Lines", "#fde047");
+  } else {
+    const stiH = st < 2 ? 0 : (st === 2 ? (p < 0.45 ? (p / 0.45) * 135 : 135 - ((p - 0.45) / 0.55) * 70) : 65);
+
+    // Gate Wrap around 3 sides of fins (above STI, bottom-up!)
+    if (st >= 3 && st < 5) {
+      const gh = (st === 3 ? p : 1) * 130;
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(50, baseY - stiH - gh, 310, gh);
+    } else if (st === 6) {
+      const gh = 130 * p;
+      ctx.fillStyle = "#a855f7";
+      ctx.fillRect(50, baseY - stiH - gh, 310, gh);
+    }
+
+    // Step 1 Animated Trench Etch Downward (FIXED!)
+    if (st === 1) {
+      const remainH = 142 * (1 - p);
+      if (remainH > 1) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(35, baseY - remainH, 340, remainH);
+      }
+    }
+
+    // STI Fill
+    if (stiH > 1) {
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(35, baseY - stiH, 340, stiH);
+    }
+
+    // Two Symmetric Tapered Si Fins
+    [f1, f2].forEach(fx => {
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(fx - 22, baseY);
+      ctx.lineTo(fx + 22, baseY);
+      ctx.lineTo(fx + 14, baseY - 142);
+      ctx.lineTo(fx - 14, baseY - 142);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#082f49";
+      ctx.stroke();
+
+      // Keep Hardmask on top during Step 1 etch
+      if (st === 1) {
+        ctx.fillStyle = "#eab308";
+        ctx.fillRect(fx - 14, baseY - 160, 28, 18);
+      }
+    });
+
+    if (showLabels) {
+      drawLabel2D(ctx, 205, 24, "Across-Fin Cross-Section (Y-Z: Tri-Gate)", "#38bdf8");
+      if (st === 1) drawLabel2D(ctx, 205, baseY - 172, "Anisotropic Fin Etch (Hardmask Protected)", "#fde047");
+      if (st >= 2) {
+        drawLabel2D(ctx, 205, baseY - 28, "STI Oxide", "#f8fafc");
+        drawLabel2D(ctx, f2 + 52, baseY - 105, "H_fin", "#7dd3fc");
+      }
+      if (st === 6) drawLabel2D(ctx, 205, baseY - 204, "3-Sided HKMG (Left \u00B7 Top \u00B7 Right)", "#d8b4fe");
+      else if (st >= 3 && st < 5) drawLabel2D(ctx, 205, baseY - 204, "Dummy Poly Gate", "#e2e8f0");
+    }
+  }
+
+  // Right Inset: Synchronized Along-Fin Cut (X-Z) with ILD0 & Bottom-Up HKMG!
+  const ix = 408, iy = 40, iw = 178, ih = 376;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+  ctx.strokeStyle = "#334155";
+  ctx.fillRect(ix, iy, iw, ih);
+  ctx.strokeRect(ix, iy, iw, ih);
+
+  const icx = ix + iw / 2;
+  const ibase = iy + ih - 45;
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(ix + 10, ibase, iw - 20, 35);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillRect(ix + 14, ibase - 100, iw - 28, 100);
+
+  if (st >= 3) {
+    const gh = (st === 3 ? p : 1) * 66;
+    ctx.fillStyle = "#eab308";
+    ctx.fillRect(icx - 36, ibase - 100 - gh, 12, gh);
+    ctx.fillRect(icx + 24, ibase - 100 - gh, 12, gh);
+    if (st < 5) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(icx - 24, ibase - 100 - gh, 48, gh);
+    } else if (st === 6) {
+      // FIXED: Bottom-up HKMG fill!
+      const hFill = 66 * p;
+      ctx.fillStyle = "#a855f7";
+      ctx.fillRect(icx - 24, ibase - 100 - hFill, 48, hFill);
+    }
+  }
+  if (st >= 4) {
+    const eh = (st === 4 ? Math.max(0, (p - 0.35) / 0.65) : 1) * 44;
+    ctx.fillStyle = "#10b981";
+    ctx.fillRect(ix + 14, ibase - 86 - eh, 39, eh + 16);
+    ctx.fillRect(icx + 36, ibase - 86 - eh, 39, eh + 16);
+  }
+  // FIXED: ILD0 Oxide over Raised S/D in Step 6 & 7!
+  if (st >= 5) {
+    const ildH = (st === 5 ? Math.min(1, p * 1.5) : 1) * 36;
+    ctx.fillStyle = "rgba(100, 116, 139, 0.58)";
+    ctx.fillRect(ix + 14, ibase - 130 - ildH, 39, ildH);
+    ctx.fillRect(icx + 36, ibase - 130 - ildH, 39, ildH);
+    if (showLabels) drawLabel2D(ctx, ix + 34, ibase - 144, "ILD0", "#f8fafc");
+  }
+  if (showLabels) {
+    drawLabel2D(ctx, icx, iy + 20, "Along-Fin Cut (X-Z)", "#facc15");
+    if (st >= 4) drawLabel2D(ctx, icx, ibase - 184, "Raised S/D | No Inner Spacer", "#6ee7b7");
+  }
+}
+
+function renderDRAM2D(ctx, W, H, st, p, showLabels) {
+  const cx = W / 2;
+  const siTop = 335;
+
+  // Bulk Si Substrate
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(36, siTop, W - 72, 84);
+
+  // Symmetric Outer Deep STI Trenches
+  const stiH = (st === 0 ? p : 1) * 76;
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(36, siTop, 72, stiH);
+  ctx.fillRect(W - 108, siTop, 72, stiH);
+
+  // Two Symmetric Buried Wordline (BCAT) Trenches (Running into page: Y-axis)
+  const wlCenters = [cx - 82, cx + 82];
+  if (st >= 1) {
+    const tDepth = (st === 1 ? p : 1) * 58;
+    wlCenters.forEach(wx => {
+      ctx.fillStyle = "#080f1e";
+      ctx.fillRect(wx - 22, siTop, 44, tDepth);
+      if (st >= 2) {
+        const mf = st === 2 ? Math.min(1, p * 1.6) : 1;
+        const cf = st === 2 ? Math.max(0, (p - 0.55) / 0.45) : 1;
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+        ctx.strokeRect(wx - 21, siTop + 2, 42, 56);
+        ctx.fillStyle = "#f43f5e";
+        const mh = 36 * mf;
+        ctx.fillRect(wx - 19, siTop + 56 - mh, 38, mh);
+        if (cf > 0.05) {
+          ctx.fillStyle = "#eab308";
+          ctx.fillRect(wx - 19, siTop, 38, 20 * cf);
+        }
+      }
+    });
+  }
+
+  // Center Direct Contact (DC) + Orthogonal Bitline (X-axis) + Spacers
+  if (st >= 3) {
+    const bh = (st === 3 ? p : 1) * 66;
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(cx - 24, siTop - bh, 48, bh);
+    ctx.fillStyle = "#eab308";
+    ctx.fillRect(cx - 34, siTop - bh, 10, bh);
+    ctx.fillRect(cx + 24, siTop - bh, 10, bh);
+    if (showLabels) drawLabel2D(ctx, cx, siTop - bh / 2 + 4, "DC + BL (X\u22A5bWL)", "#0f172a");
+  }
+
+  // Symmetric Outer Storage Node Contacts (SNC) + Landing Pads
+  const sncCenters = [cx - 150, cx + 150];
+  if (st >= 4) {
+    const sh = (st === 4 ? p : 1) * 72;
+    sncCenters.forEach(sx => {
+      ctx.fillStyle = "#0ea5e9";
+      ctx.fillRect(sx - 24, siTop - sh, 48, sh);
+      if (sh > 52) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(sx - 36, siTop - sh - 12, 72, 12);
+      }
+    });
+    if (showLabels) {
+      drawLabel2D(ctx, sncCenters[0], siTop - 32, "SNC", "#082f49");
+      drawLabel2D(ctx, sncCenters[1], siTop - 32, "SNC", "#082f49");
+    }
+  }
+
+  // Step 5: HAR Mold Oxide & Symmetric Cylinder Hole Etch
+  const capBase = siTop - 84;
+  if (st === 5) {
+    const moldH = 192;
+    ctx.fillStyle = "rgba(100, 116, 139, 0.55)";
+    ctx.fillRect(46, capBase - moldH, W - 92, moldH);
+    const etchD = moldH * p;
+    sncCenters.forEach(sx => {
+      ctx.fillStyle = "#080f1e";
+      ctx.fillRect(sx - 30, capBase - moldH, 60, etchD);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.strokeRect(sx - 30, capBase - moldH, 60, etchD);
+    });
+    if (showLabels) drawLabel2D(ctx, cx, capBase - moldH / 2, "HAR > 40:1 Mold Hole Etch", "#facc15");
+  }
+
+  // Step 6 & 7: Symmetric TiN Bottom Electrodes + ZAZ Dielectric + Exact-Boundary Top Plate
+  if (st >= 6) {
+    const capH = 186;
+    const tp = st === 6 ? Math.min(1, p * 1.6) : 1;
+    const zp = st === 6 ? Math.max(0, (p - 0.45) / 0.55) : 1;
+
+    sncCenters.forEach(sx => {
+      const h = capH * tp;
+      if (zp > 0.05) {
+        const zh = capH * zp;
+        ctx.fillStyle = "#c084fc";
+        ctx.fillRect(sx - 35, capBase - zh - 6, 70, zh + 6);
+      }
+      ctx.fillStyle = "#10b981";
+      ctx.fillRect(sx - 28, capBase - h, 56, h);
+      ctx.fillStyle = "#064e3b";
+      ctx.fillRect(sx - 14, capBase - h + 8, 28, Math.max(0, h - 14));
+    });
+
+    if (st === 7) {
+      const plateH = 18 * p;
+      ctx.fillStyle = "#a855f7";
+      ctx.fillRect(72, capBase - capH - 6 - plateH, W - 144, plateH);
+      if (showLabels && p > 0.6) drawLabel2D(ctx, cx, capBase - capH - 12, "Common Top Plate Electrode (V_plate)", "#faf5ff");
+    }
+    if (showLabels) {
+      drawLabel2D(ctx, sncCenters[0], capBase - 92, "TiN + ZAZ", "#ecfdf5");
+      drawLabel2D(ctx, sncCenters[1], capBase - 92, "TiN + ZAZ", "#ecfdf5");
+    }
+  }
+
+  if (showLabels) {
+    drawLabel2D(ctx, cx, 22, "6F\u00B2 CMOS DRAM (Symmetric 1T-1C BCAT + HAR Capacitor)", "#38bdf8");
+    drawLabel2D(ctx, 72, siTop + 42, "STI", "#f1f5f9");
+    drawLabel2D(ctx, W - 72, siTop + 42, "STI", "#f1f5f9");
+    if (st >= 2) {
+      drawLabel2D(ctx, wlCenters[0], siTop + 44, "bWL (Y)", "#fff1f2");
+      drawLabel2D(ctx, wlCenters[1], siTop + 44, "bWL (Y)", "#fff1f2");
+    }
+    drawLabel2D(ctx, cx, siTop + 72, "Si Active Island (Symmetric 2-Cell Pair Sharing Center BL)", "#cbd5e1");
+  }
+}
+
+// ============================================================================
+// UI Synchronization & Timeline Rendering
+// ============================================================================
+function renderTimeline() {
+  const devData = DEVICES[appState.dev];
+  const tl = document.getElementById("timeline");
+  tl.innerHTML = devData.steps.map((s, idx) => {
+    const cls = idx === appState.step ? "step-pill active" : (idx < appState.step ? "step-pill done" : "step-pill");
+    return `
+      <button class="${cls}" data-step="${idx}">
+        <span class="step-num">Step ${idx + 1}</span>
+        <span class="step-short">${s.short[appState.lang]}</span>
+      </button>
+    `;
+  }).join("");
+
+  tl.querySelectorAll(".step-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      appState.playing = false;
+      updatePlayBtn();
+      goToStep(parseInt(btn.dataset.step, 10));
+    });
+  });
+}
+
+function updateTextPanels() {
+  const devData = DEVICES[appState.dev];
+  const s = devData.steps[appState.step];
+  const lang = appState.lang;
+
+  document.getElementById("stepBadge3D").textContent = `Step ${appState.step + 1} / ${devData.steps.length}`;
+  document.getElementById("cutLabel2D").textContent = devData.cutLabel[lang];
+  document.getElementById("stepTitle").textContent = s.title[lang];
+  document.getElementById("stepDesc").innerHTML = s.desc[lang];
+  document.getElementById("stepDraw").innerHTML = s.draw[lang];
+  document.getElementById("stepSxr").innerHTML = s.sxr[lang];
+  document.getElementById("sxrChips").innerHTML = s.chips.map(c => `<span class="tag-chip">${c}</span>`).join("");
+
+  document.getElementById("tagProc").textContent = lang === "kr" ? "공정 단계 및 소자 물리 (PROCESS & PHYSICS)" : "PROCESS STEP & DEVICE PHYSICS";
+  document.getElementById("tagDraw").textContent = lang === "kr" ? "단면 작도 요령 (HOW TO DRAW)" : "HOW TO DRAW";
+  document.getElementById("tagSxr").textContent = lang === "kr" ? "SXR 계측 연결 포인트" : "SXR METROLOGY RELEVANCE";
+
+  const leg = document.getElementById("matLegend");
+  leg.innerHTML = devData.legend.map(item =>
+    `<div class="legend-item"><span class="swatch" style="background:${item.color};"></span>${item[lang]}</div>`
+  ).join("");
+}
+
+function updateCutawayUI() {
+  const topBtn = document.getElementById("btnCutawayTop");
+  const hudBtn = document.getElementById("btnCutawayHud");
+  if (appState.cutaway) {
+    topBtn.classList.add("cutaway-active");
+    topBtn.textContent = "3D View: Front Cutaway (ON)";
+    hudBtn.classList.add("cut-on");
+    hudBtn.textContent = "Cutaway: ON";
+  } else {
+    topBtn.classList.remove("cutaway-active");
+    topBtn.textContent = "3D View: Symmetric Full";
+    hudBtn.classList.remove("cut-on");
+    hudBtn.textContent = "Cutaway: OFF";
+  }
+}
+
+function goToStep(idx) {
+  const maxStep = DEVICES[appState.dev].steps.length - 1;
+  appState.step = Math.max(0, Math.min(maxStep, idx));
+  appState.progress = 0.0;
+  appState.playHoldTimer = 0.0;
+  renderTimeline();
+  updateTextPanels();
+}
+
+function updatePlayBtn() {
+  const btn = document.getElementById("btnPlay");
+  if (appState.playing) {
+    btn.classList.add("playing");
+    btn.innerHTML = "&#9646;&#9646; Pause";
+  } else {
+    btn.classList.remove("playing");
+    btn.innerHTML = "&#9654; Play Process";
+  }
+}
+
+function updateCamReadout() {
+  const ny = (((appState.cam.yaw + 180) % 360 + 360) % 360 - 180).toFixed(0);
+  document.getElementById("camReadout").textContent =
+    `Drag to Rotate | Yaw: ${ny}\u00B0 | Tilt: ${appState.cam.pitch.toFixed(0)}\u00B0`;
+}
+
+// ============================================================================
+// Main Animation Loop
+// ============================================================================
+function tick(now) {
+  if (!appState.lastTime) appState.lastTime = now;
+  const dt = Math.min(0.05, (now - appState.lastTime) / 1000.0);
+  appState.lastTime = now;
+
+  if (appState.cam.autoSpin) {
+    appState.cam.yaw += 28.0 * dt;
+    updateCamReadout();
+  }
+
+  if (appState.progress < 1.0) {
+    appState.progress = Math.min(1.0, appState.progress + dt * 0.85 * appState.speed);
+    document.getElementById("animStatus").textContent =
+      appState.lang === "kr" ? `공정 진행 중... ${Math.round(appState.progress * 100)}%` : `Animating Step... ${Math.round(appState.progress * 100)}%`;
+  } else {
+    document.getElementById("animStatus").textContent =
+      appState.lang === "kr" ? "단계 완료" : "Step Complete";
+    if (appState.playing) {
+      appState.playHoldTimer += dt * appState.speed;
+      if (appState.playHoldTimer >= 1.55) {
+        const maxStep = DEVICES[appState.dev].steps.length - 1;
+        if (appState.step < maxStep) {
+          goToStep(appState.step + 1);
+        } else {
+          appState.playing = false;
+          updatePlayBtn();
+        }
+      }
+    }
+  }
+
+  draw3DCanvas();
+  draw2DCanvas();
+  requestAnimationFrame(tick);
+}
+
+// ============================================================================
+// Event Listeners
+// ============================================================================
+window.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("#deviceTabs .dev-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#deviceTabs .dev-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      appState.dev = btn.dataset.dev;
+      appState.playing = false;
+      updatePlayBtn();
+      goToStep(0);
+    });
+  });
+
+  document.getElementById("btnPrev").addEventListener("click", () => {
+    appState.playing = false; updatePlayBtn();
+    goToStep(appState.step - 1);
+  });
+  document.getElementById("btnNext").addEventListener("click", () => {
+    appState.playing = false; updatePlayBtn();
+    goToStep(appState.step + 1);
+  });
+  document.getElementById("btnReplayStep").addEventListener("click", () => {
+    appState.progress = 0.0;
+    appState.playHoldTimer = 0.0;
+  });
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    const maxStep = DEVICES[appState.dev].steps.length - 1;
+    if (!appState.playing && appState.step === maxStep && appState.progress >= 1.0) {
+      goToStep(0);
+    }
+    appState.playing = !appState.playing;
+    updatePlayBtn();
+  });
+  document.getElementById("speedSel").addEventListener("change", (e) => {
+    appState.speed = parseFloat(e.target.value);
+  });
+
+  // Cutaway Toggle (Synced across Header & 3D HUD)
+  const toggleCutaway = () => {
+    appState.cutaway = !appState.cutaway;
+    updateCutawayUI();
+  };
+  document.getElementById("btnCutawayTop").addEventListener("click", toggleCutaway);
+  document.getElementById("btnCutawayHud").addEventListener("click", toggleCutaway);
+
+  // Language & label toggle
+  document.getElementById("btnLangKR").addEventListener("click", () => {
+    appState.lang = "kr";
+    document.getElementById("btnLangKR").classList.add("lang-active");
+    document.getElementById("btnLangEN").classList.remove("lang-active");
+    renderTimeline(); updateTextPanels();
+  });
+  document.getElementById("btnLangEN").addEventListener("click", () => {
+    appState.lang = "en";
+    document.getElementById("btnLangEN").classList.add("lang-active");
+    document.getElementById("btnLangKR").classList.remove("lang-active");
+    renderTimeline(); updateTextPanels();
+  });
+  document.getElementById("btnLabelMode").addEventListener("click", (e) => {
+    appState.labelsHidden = !appState.labelsHidden;
+    e.target.classList.toggle("active", appState.labelsHidden);
+    e.target.textContent = appState.labelsHidden ? "Show Labels" : "Hide Labels";
+  });
+
+  // 3D Orbit Dragging
+  const c3d = document.getElementById("canvas3D");
+  let dragging = false, lx = 0, ly = 0;
+
+  c3d.addEventListener("mousedown", (e) => {
+    dragging = true; lx = e.clientX; ly = e.clientY;
+    appState.cam.autoSpin = false;
+    document.getElementById("btnSpin").classList.remove("active");
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    appState.cam.yaw += (e.clientX - lx) * 0.6;
+    appState.cam.pitch = Math.max(4, Math.min(70, appState.cam.pitch + (e.clientY - ly) * 0.45));
+    lx = e.clientX; ly = e.clientY;
+    updateCamReadout();
+  });
+  window.addEventListener("mouseup", () => { dragging = false; });
+
+  c3d.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) {
+      dragging = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+      appState.cam.autoSpin = false;
+      document.getElementById("btnSpin").classList.remove("active");
+    }
+  }, { passive: true });
+  c3d.addEventListener("touchmove", (e) => {
+    if (!dragging || e.touches.length !== 1) return;
+    appState.cam.yaw += (e.touches[0].clientX - lx) * 0.6;
+    appState.cam.pitch = Math.max(4, Math.min(70, appState.cam.pitch + (e.touches[0].clientY - ly) * 0.45));
+    lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+    updateCamReadout();
+  }, { passive: true });
+  c3d.addEventListener("touchend", () => { dragging = false; });
+
+  document.getElementById("btnSpin").addEventListener("click", (e) => {
+    appState.cam.autoSpin = !appState.cam.autoSpin;
+    e.target.classList.toggle("active", appState.cam.autoSpin);
+  });
+  document.getElementById("btnFront").addEventListener("click", () => {
+    appState.cam.autoSpin = false;
+    document.getElementById("btnSpin").classList.remove("active");
+    appState.cam.yaw = 0; appState.cam.pitch = 6;
+    updateCamReadout();
+  });
+  document.getElementById("btnResetCam").addEventListener("click", () => {
+    appState.cam.autoSpin = false;
+    document.getElementById("btnSpin").classList.remove("active");
+    appState.cam.yaw = -32; appState.cam.pitch = 24;
+    updateCamReadout();
+  });
+
+  // Boot
+  renderTimeline();
+  updateTextPanels();
+  updateCutawayUI();
+  updateCamReadout();
+  goToStep(0);
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>
